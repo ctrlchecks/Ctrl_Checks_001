@@ -1,0 +1,47 @@
+{
+  "id": "form-node-1",
+  "type": "form",
+  "position": { "x": 100, "y": 100 },
+  "data": {
+    "type": "form",
+    "label": "Contact Form",
+    "config": {
+      "formTitle": "Contact Us",
+      "formDescription": "Please fill out the form below and we'll get back to you soon.",
+      "submitButtonText": "Send Message",
+      "successMessage": "Thank you! Your message has been sent.",
+      "redirectUrl": "",
+      "waitForSubmission": true,
+      "fields": [
+        {
+          "name": "full_name",
+          "label": "Full Name",
+          "type": "text",
+          "required": true,
+          "placeholder": "Enter your full name"
+        },
+        {
+          "name": "email",
+          "label": "Email Address",
+          "type": "email",
+          "required": true,
+          "placeholder": "your.email@example.com"
+        },
+        {
+          "name": "phone",
+          "label": "Phone Number",
+          "type": "text",
+          "required": false,
+          "placeholder": "+1 (555) 123-4567"
+        },
+        {
+          "name": "message",
+          "label": "Message",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Tell us about your inquiry..."
+        }
+      ]
+    }
+  }
+}

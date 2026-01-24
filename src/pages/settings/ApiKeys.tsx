@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -45,13 +45,7 @@ export default function ApiKeysSettings() {
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [showKey, setShowKey] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      loadApiKeys();
-    }
-  }, [user]);
-
-  const loadApiKeys = async () => {
+  const loadApiKeys = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from("api_keys")
@@ -67,7 +61,13 @@ export default function ApiKeysSettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      loadApiKeys();
+    }
+  }, [user, loadApiKeys]);
 
   const generateApiKey = () => {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -177,7 +177,7 @@ export default function ApiKeysSettings() {
                 {generatedKey ? "API Key Created" : "Create New API Key"}
               </DialogTitle>
               <DialogDescription>
-                {generatedKey 
+                {generatedKey
                   ? "Make sure to copy your API key now. You won't be able to see it again!"
                   : "Give your API key a name to help you remember what it's used for."}
               </DialogDescription>
@@ -274,7 +274,7 @@ export default function ApiKeysSettings() {
                       {format(new Date(key.created_at), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {key.last_used_at 
+                      {key.last_used_at
                         ? format(new Date(key.last_used_at), "MMM d, yyyy")
                         : "Never"}
                     </TableCell>

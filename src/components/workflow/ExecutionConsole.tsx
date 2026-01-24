@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useWorkflowStore } from '@/stores/workflowStore';
 import {
@@ -50,11 +50,11 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
       if (error) {
         // Handle 406 errors gracefully (might be RLS or column issues)
         // 406 can occur when no rows exist and RLS prevents access
-        const is406Error = error.code === 'PGRST116' || 
-                          error.message?.includes('406') || 
-                          (error as any).status === 406 ||
-                          (error as any).statusCode === 406;
-        
+        const is406Error = error.code === 'PGRST116' ||
+          error.message?.includes('406') ||
+          (error as any).status === 406 ||
+          (error as any).statusCode === 406;
+
         if (is406Error) {
           // Silently handle - this is expected when no executions exist yet
           setExecutions([]);
@@ -80,6 +80,11 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
       loadExecutions();
     }
   }, [workflowId, isExpanded, loadExecutions]);
+
+  const selectedExecutionRef = useRef(selectedExecution);
+  useEffect(() => {
+    selectedExecutionRef.current = selectedExecution;
+  }, [selectedExecution]);
 
   // Real-time subscription for live updates
   useEffect(() => {
@@ -114,9 +119,9 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
               prev.map(exec => exec.id === updatedExecution.id ? updatedExecution : exec)
             );
             // Always update selected execution if it's the one being updated
-            if (selectedExecution?.id === updatedExecution.id) {
+            if (selectedExecutionRef.current?.id === updatedExecution.id) {
               setSelectedExecution(updatedExecution);
-            } else if (!selectedExecution || updatedExecution.started_at > selectedExecution.started_at) {
+            } else if (!selectedExecutionRef.current || updatedExecution.started_at > selectedExecutionRef.current.started_at) {
               // Auto-select if it's newer than current selection
               setSelectedExecution(updatedExecution);
             }
@@ -128,7 +133,7 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [workflowId, selectedExecution?.id, resetAllNodeStatuses]);
+  }, [workflowId, resetAllNodeStatuses]);
 
   // Track the last execution ID to detect when we switch to a different execution
   const [lastExecutionId, setLastExecutionId] = useState<string | null>(null);
@@ -136,7 +141,7 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
   // Sync execution status with canvas nodes
   useEffect(() => {
     const executionId = selectedExecution?.id;
-    
+
     // Reset all node statuses when switching to a different execution
     if (executionId && executionId !== lastExecutionId) {
       resetAllNodeStatuses();
@@ -368,7 +373,9 @@ export default function ExecutionConsole({ isExpanded, onToggle }: ExecutionCons
                               className="h-8 px-2 text-xs"
                               onClick={() => {
                                 navigator.clipboard.writeText(formUrl);
-                                toast.success('Form URL copied to clipboard');
+                                toast({
+                                  title: 'Form URL copied to clipboard',
+                                });
                               }}
                             >
                               <Copy className="h-3 w-3 mr-1" />

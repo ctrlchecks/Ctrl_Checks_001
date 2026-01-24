@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Bot, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,13 +34,7 @@ export default function AgentSettings({ workflowId }: AgentSettingsProps) {
   });
   const [workflowType, setWorkflowType] = useState<'automation' | 'chatbot' | 'agent'>('automation');
 
-  useEffect(() => {
-    if (workflowId && open) {
-      loadConfig();
-    }
-  }, [workflowId, open]);
-
-  const loadConfig = async () => {
+  const loadConfig = useCallback(async () => {
     if (!workflowId) return;
 
     try {
@@ -53,22 +47,29 @@ export default function AgentSettings({ workflowId }: AgentSettingsProps) {
       if (error) throw error;
 
       if (data) {
-        setWorkflowType(data.workflow_type || 'automation');
-        if (data.agent_config) {
+        const workflowData = data as any;
+        setWorkflowType(workflowData.workflow_type || 'automation');
+        if (workflowData.agent_config) {
           setConfig({
-            goal: (data.agent_config as any).goal || '',
-            maxIterations: (data.agent_config as any).maxIterations || 10,
-            reasoningModel: (data.agent_config as any).reasoningModel || 'gpt-4o',
-            actionModel: (data.agent_config as any).actionModel || 'gpt-4o',
-            memoryEnabled: (data.agent_config as any).memoryEnabled !== false,
-            temperature: (data.agent_config as any).temperature || 0.3,
+            goal: workflowData.agent_config.goal || '',
+            maxIterations: workflowData.agent_config.maxIterations || 10,
+            reasoningModel: workflowData.agent_config.reasoningModel || 'gpt-4o',
+            actionModel: workflowData.agent_config.actionModel || 'gpt-4o',
+            memoryEnabled: workflowData.agent_config.memoryEnabled !== false,
+            temperature: workflowData.agent_config.temperature || 0.3,
           });
         }
       }
     } catch (error) {
       console.error('Error loading agent config:', error);
     }
-  };
+  }, [workflowId]);
+
+  useEffect(() => {
+    if (workflowId && open) {
+      loadConfig();
+    }
+  }, [workflowId, open, loadConfig]);
 
   const saveConfig = async () => {
     if (!workflowId) {
@@ -87,7 +88,7 @@ export default function AgentSettings({ workflowId }: AgentSettingsProps) {
         .update({
           workflow_type: workflowType,
           agent_config: config,
-        })
+        } as any)
         .eq('id', workflowId);
 
       if (error) throw error;

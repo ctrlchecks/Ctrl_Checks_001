@@ -35,7 +35,7 @@ The AI Workflow Generator is an **autonomous agent system** that converts natura
 ┌─────────────────────────────────────────────────────────────────┐
 │ 4. LLM ADAPTER (llm-adapter.ts)                                 │
 │    - Calls Ollama API via HTTP                                  │
-│    - URL: https://ollama-api.ctrlchecks.ai/api/chat            │
+│    - URL: https://diego-ski-deutsche-choir.trycloudflare.com/api/chat            │
 │    - Model: qwen2.5:7b / mistral:7b / llama3:8b                │
 └──────────────────────┬──────────────────────────────────────────┘
                        │
@@ -122,7 +122,7 @@ const examples = getRelevantExamples(prompt);
 
 // Create agent
 const agent = new AutonomousWorkflowAgent({
-    ollamaBaseUrl: 'https://ollama-api.ctrlchecks.ai',
+    ollamaBaseUrl: 'https://diego-ski-deutsche-choir.trycloudflare.com',
     provider: 'ollama',
     model: 'qwen2_5_7b',
     temperature: 0.7,
@@ -547,7 +547,7 @@ USER GOAL:
 ## 🔧 Configuration
 
 **Environment Variables**:
-- `OLLAMA_BASE_URL`: `https://ollama-api.ctrlchecks.ai` (default)
+- `OLLAMA_BASE_URL`: `https://diego-ski-deutsche-choir.trycloudflare.com` (default)
 - `OLLAMA_MODEL`: `qwen2_5_7b` (default, can be `mistral_7b`, `llama3_8b`)
 
 **Model Options**:

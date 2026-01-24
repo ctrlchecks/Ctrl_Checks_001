@@ -40,7 +40,7 @@ try {
 # Set OLLAMA_BASE_URL if not already set
 $ollamaUrl = $env:OLLAMA_BASE_URL
 if (-not $ollamaUrl) {
-    $ollamaUrl = "https://ollama-api.ctrlchecks.ai"
+    $ollamaUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
     Write-Host "`n📝 Setting OLLAMA_BASE_URL: $ollamaUrl" -ForegroundColor Cyan
     $env:OLLAMA_BASE_URL = $ollamaUrl
 } else {

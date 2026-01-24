@@ -45,13 +45,13 @@ const DroppableFieldWrapper = ({ fieldKey, children, className, debugMode }: Dro
     id: `field-${fieldKey}`,
     disabled: !debugMode,
   });
-  
+
   if (!debugMode) {
     return <>{children}</>;
   }
-  
+
   return (
-    <div 
+    <div
       ref={setNodeRef}
       className={cn("relative", className, isOver && "ring-2 ring-primary/50 rounded-md")}
     >
@@ -98,7 +98,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
   // Resizable sidebar state
   const [width, setWidth] = useState(400); // Increased default width from 320px (w-80) to 400px
   const [isResizing, setIsResizing] = useState(false);
-  
+
   // Help sidebar state
   const [selectedHelp, setSelectedHelp] = useState<{ title: string; steps: string[] } | null>(null);
 
@@ -119,12 +119,29 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
   const [isAiLoading, setIsAiLoading] = useState(false);
   const aiScrollAreaRef = useRef<HTMLDivElement>(null);
 
+  const loadWorkflowStatus = useCallback(async () => {
+    if (!workflowId) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('workflows')
+        .select('status')
+        .eq('id', workflowId)
+        .single();
+
+      if (error) throw error;
+      setIsWorkflowActive(data?.status === 'active');
+    } catch (error) {
+      console.error('Error loading workflow status:', error);
+    }
+  }, [workflowId]);
+
   // Load workflow status when form node is selected
   useEffect(() => {
     if (selectedNode?.data.type === 'form' && workflowId) {
       loadWorkflowStatus();
     }
-  }, [selectedNode?.data.type, workflowId]);
+  }, [selectedNode?.data.type, workflowId, loadWorkflowStatus]);
 
   // Auto-scroll AI messages
   useEffect(() => {
@@ -163,7 +180,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
               label: n.data?.label || n.type || 'Node',
             }
           };
-          
+
           if (n.data?.config) {
             cleanedNode.config = {};
             for (const [key, value] of Object.entries(n.data.config)) {
@@ -176,7 +193,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
               }
             }
           }
-          
+
           return cleanedNode;
         }),
         edges: edges.map(e => ({
@@ -202,7 +219,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
             .eq('status', 'failed')
             .order('started_at', { ascending: false })
             .limit(3);
-          
+
           if (executions && executions.length > 0) {
             executionHistory = executions.map(exec => ({
               id: exec.id,
@@ -234,15 +251,15 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
 
       if (data && data.nodes && data.edges) {
         const validated = validateAndFixWorkflow(data);
-        
+
         setNodes(validated.nodes);
         setEdges(validated.edges);
 
         const explanation = data.explanation || `I've updated the workflow based on your request.`;
-        const historyNote = executionHistory.length > 0 
-          ? '\n\n💡 Used execution history to help debug and fix issues.' 
+        const historyNote = executionHistory.length > 0
+          ? '\n\n💡 Used execution history to help debug and fix issues.'
           : '';
-        
+
         setAiMessages(prev => [...prev, {
           id: Date.now().toString(),
           role: 'assistant',
@@ -255,7 +272,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
 
     } catch (error: any) {
       console.error('AI Edit Error:', error);
-      
+
       let errorMessage = 'Sorry, I encountered an error while processing your request.';
       if (error?.message) {
         errorMessage = `Error: ${error.message}`;
@@ -264,7 +281,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
       } else if (typeof error === 'string') {
         errorMessage = `Error: ${error}`;
       }
-      
+
       setAiMessages(prev => [...prev, {
         id: Date.now().toString(),
         role: 'assistant',
@@ -278,23 +295,6 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
       });
     } finally {
       setIsAiLoading(false);
-    }
-  };
-
-  const loadWorkflowStatus = async () => {
-    if (!workflowId) return;
-    
-    try {
-      const { data, error } = await supabase
-        .from('workflows')
-        .select('status')
-        .eq('id', workflowId)
-        .single();
-
-      if (error) throw error;
-      setIsWorkflowActive(data?.status === 'active');
-    } catch (error) {
-      console.error('Error loading workflow status:', error);
     }
   };
 
@@ -312,7 +312,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
     try {
       const { data, error } = await supabase
         .from("workflows")
-        .update({ 
+        .update({
           status: enabled ? "active" : "draft"
         })
         .eq("id", workflowId)
@@ -327,7 +327,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
           title: 'Success',
           description: enabled ? "Workflow activated successfully" : "Workflow deactivated",
         });
-        
+
         if (enabled) {
           toast({
             title: 'Info',
@@ -451,9 +451,9 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
             disabled={isAiLoading}
             className="flex-1 h-8 text-xs border-border/60 focus-visible:ring-1 focus-visible:ring-ring/50"
           />
-          <Button 
-            size="icon" 
-            onClick={handleAiSend} 
+          <Button
+            size="icon"
+            onClick={handleAiSend}
             disabled={isAiLoading || !aiInput.trim()}
             className="h-8 w-8"
           >
@@ -584,20 +584,20 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
     if (!helpText || !helpText.startsWith('How to get')) {
       return null;
     }
-    
+
     // Extract title (everything before the colon)
     const colonIndex = helpText.indexOf(':');
     if (colonIndex === -1) return null;
-    
+
     const title = helpText.substring(0, colonIndex).trim();
     const content = helpText.substring(colonIndex + 1).trim();
-    
+
     // Extract steps (numbered items like "1) ... 2) ...")
     const steps: string[] = [];
-    
+
     // Split by numbered steps pattern: "1) ", "2) ", etc.
     const stepParts = content.split(/(?=\d+\)\s)/);
-    
+
     for (const part of stepParts) {
       const stepMatch = part.match(/^\d+\)\s*(.+?)(?=\s*\d+\)|$)/s);
       if (stepMatch) {
@@ -613,7 +613,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
         }
       }
     }
-    
+
     // If still no steps found, try alternative parsing
     if (steps.length === 0) {
       // Try splitting by "Method 1", "Method 2", etc. or by periods
@@ -622,7 +622,7 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
         .filter(s => s.trim().length > 0)
         .map(s => s.replace(/^(Method \d+:|Step \d+:|\d+\.)\s*/, '').trim())
         .filter(s => s.length > 0);
-      
+
       if (alternativeSteps.length > 0) {
         steps.push(...alternativeSteps);
       } else {
@@ -631,19 +631,19 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
           .split(/\.(?=\s)/)
           .map(s => s.trim())
           .filter(s => s.length > 10); // Filter out very short fragments
-        
+
         if (periodSteps.length > 0) {
           steps.push(...periodSteps);
         }
       }
     }
-    
+
     return steps.length > 0 ? { title, steps } : null;
   };
 
   const renderField = (field: ConfigField) => {
     const value = (selectedNode.data.config || {})[field.key] ?? field.defaultValue ?? '';
-    
+
     // Check if value is an expression and resolve it in debug mode
     const isExpression = typeof value === 'string' && value.startsWith('{{$json.');
     const resolvedValue = debugMode && isExpression && debugInputData
@@ -855,213 +855,213 @@ export default function PropertiesPanel({ onClose, debugMode = false, debugInput
         <>
           <ScrollArea className="flex-1">
             <div className="px-4 py-4 space-y-5">
-          {/* Usage Guide Card - For All Nodes */}
-          {NODE_USAGE_GUIDES[selectedNode.data.type] && (
-            <div className="mb-1">
-              <NodeUsageCard
-                guide={NODE_USAGE_GUIDES[selectedNode.data.type]}
-                nodeLabel={selectedNode.data.label}
-              />
-            </div>
-          )}
-
-          {/* Node Info */}
-          <div className="space-y-3">
-            <div>
-              <Label className="text-xs font-medium text-muted-foreground/70">Type</Label>
-              <p className="text-xs font-medium text-foreground/90 mt-1">{selectedNode.data.label || selectedNode.data.type || 'Unknown'}</p>
-            </div>
-            <div>
-              <Label className="text-xs font-medium text-muted-foreground/70">Description</Label>
-              <p className="text-xs text-muted-foreground/70 mt-1 leading-relaxed">{nodeDefinition?.description || 'No description available'}</p>
-            </div>
-          </div>
-
-          {/* Config Fields */}
-          {nodeDefinition && (
-            <>
-              {/* Form Settings for Form Nodes - Show prominently at the top */}
-              {selectedNode.data.type === 'form' && (
-                <div className="space-y-4">
-                  <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
-                    Form Settings
-                  </h3>
-                  
-                  {/* Activation Toggle */}
-                  <div className="flex items-center justify-between p-3 border border-border/40 rounded-sm bg-muted/20">
-                    <div className="space-y-0.5 flex-1">
-                      <Label htmlFor="form-activation" className="text-xs font-medium text-foreground/90">
-                        Activate Workflow
-                      </Label>
-                      <p className="text-xs text-muted-foreground/70 mt-1 leading-relaxed">
-                        {isWorkflowActive 
-                          ? "Workflow is active and waiting for form submissions"
-                          : "Activate to start accepting form submissions"}
-                      </p>
-                    </div>
-                    <Switch
-                      id="form-activation"
-                      checked={isWorkflowActive}
-                      onCheckedChange={handleToggleActivation}
-                      disabled={isSavingActivation || !workflowId}
-                      className="ml-3"
-                    />
-                  </div>
-
-                  {/* Form URL Display */}
-                  <div className="space-y-3 p-3 bg-muted/30 rounded-sm border border-border/40">
-                    <div className="space-y-2.5">
-                      <div className="flex items-center gap-2">
-                        <Label className="text-xs font-medium text-foreground/90">Form URL</Label>
-                        {!workflowId && (
-                          <span className="text-xs text-muted-foreground/70 font-medium">
-                            (Save workflow first)
-                          </span>
-                        )}
-                      </div>
-                      {workflowId ? (
-                        <>
-                          <div className="flex gap-2 items-center">
-                            <div className="flex-1 min-w-0 p-2 border border-border/40 rounded-sm bg-background">
-                              <code className="text-xs font-mono break-all whitespace-normal text-foreground/80">
-                                {`${window.location.origin}/form/${workflowId}/${selectedNode.id}`}
-                              </code>
-                            </div>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-8 w-8 flex-shrink-0 border-border/60 hover:bg-muted/60"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const url = `${window.location.origin}/form/${workflowId}/${selectedNode.id}`;
-                                navigator.clipboard.writeText(url);
-                                toast({
-                                  title: 'Copied!',
-                                  description: 'Form URL copied to clipboard',
-                                });
-                              }}
-                              title="Copy form URL"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="h-8 w-8 flex-shrink-0 border-border/60 hover:bg-muted/60"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const url = `${window.location.origin}/form/${workflowId}/${selectedNode.id}`;
-                                window.open(url, '_blank');
-                              }}
-                              title="Open form in new tab"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground/70 leading-relaxed">
-                            Share this URL with users to collect form submissions. Submissions will automatically trigger your workflow.
-                          </p>
-                          <div className="p-2.5 bg-muted/40 border border-border/40 rounded-sm">
-                            <p className="text-xs text-muted-foreground/80 leading-relaxed">
-                              <strong className="font-medium">Note:</strong> The workflow must be saved and active for the form to work. Users can access this URL directly in their browser to fill out and submit the form.
-                            </p>
-                          </div>
-                        </> 
-                      ) : (
-                        <div className="p-2.5 bg-muted/40 border border-border/40 rounded-sm text-xs text-muted-foreground/80">
-                          <strong className="font-medium">Save Required:</strong> Please save the workflow first to generate the form link.
-                        </div>
-                      )}
-                    </div>
-                  </div>
+              {/* Usage Guide Card - For All Nodes */}
+              {NODE_USAGE_GUIDES[selectedNode.data.type] && (
+                <div className="mb-1">
+                  <NodeUsageCard
+                    guide={NODE_USAGE_GUIDES[selectedNode.data.type]}
+                    nodeLabel={selectedNode.data.label}
+                  />
                 </div>
               )}
 
-              {/* Form Node Settings */}
-              {selectedNode.data.type === 'form' ? (
-                <div className="space-y-4">
-                  <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
-                    Form Configuration
-                  </h3>
-                  <FormNodeSettings
-                    config={{
-                      formTitle: selectedNode.data.config?.formTitle || 'Form Submission',
-                      formDescription: selectedNode.data.config?.formDescription || '',
-                      fields: Array.isArray(selectedNode.data.config?.fields) 
-                        ? selectedNode.data.config.fields 
-                        : [],
-                      submitButtonText: selectedNode.data.config?.submitButtonText || 'Submit',
-                      successMessage: selectedNode.data.config?.successMessage || 'Thank you for your submission!',
-                      redirectUrl: selectedNode.data.config?.redirectUrl || '',
-                    }}
-                    onConfigChange={(newConfig) => {
-                      updateNodeConfig(selectedNode.id, newConfig);
-                    }}
-                  />
+              {/* Node Info */}
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground/70">Type</Label>
+                  <p className="text-xs font-medium text-foreground/90 mt-1">{selectedNode.data.label || selectedNode.data.type || 'Unknown'}</p>
                 </div>
-              ) : selectedNode.data.type !== 'form' && (
+                <div>
+                  <Label className="text-xs font-medium text-muted-foreground/70">Description</Label>
+                  <p className="text-xs text-muted-foreground/70 mt-1 leading-relaxed">{nodeDefinition?.description || 'No description available'}</p>
+                </div>
+              </div>
+
+              {/* Config Fields */}
+              {nodeDefinition && (
                 <>
-              {/* Custom Google Sheets Settings */}
-              {selectedNode.data.type === 'google_sheets' ? (
-                <div className="space-y-4">
-                  <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
-                    Configuration
-                  </h3>
-                  <GoogleSheetsSettings
-                    config={selectedNode.data.config}
-                    onConfigChange={(newConfig) => {
-                      updateNodeConfig(selectedNode.id, newConfig);
-                    }}
-                  />
-                </div>
-              ) : nodeDefinition.configFields.length > 0 ? (
-                <div className="space-y-4">
-                  <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
-                    Configuration
-                  </h3>
-                  {nodeDefinition.configFields.map((field) => {
-                    const helpInfo = field.helpText ? parseHelpText(field.helpText) : null;
-                    const hasHelpLink = helpInfo !== null;
-                    const hasDescription = field.helpText && !hasHelpLink;
-                    
-                    return (
-                      <div key={field.key} className="space-y-2">
-                        {/* Top - Heading */}
-                        <Label htmlFor={field.key} className="text-xs font-medium text-foreground/90 flex items-center gap-1">
-                          {field.label}
-                          {field.required && <span className="text-destructive/80">*</span>}
-                        </Label>
-                        
-                        {/* Next - Description (if exists and not a help link) */}
-                        {hasDescription && (
-                          <p className="text-xs text-muted-foreground/70 leading-relaxed">{field.helpText}</p>
-                        )}
-                        
-                        {/* Next - Input Field */}
-                        {renderField(field)}
-                        
-                        {/* Last - User Manual Link at Right Side End */}
-                        {hasHelpLink && (
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              onClick={() => setSelectedHelp(helpInfo)}
-                              className="text-xs text-muted-foreground/70 hover:text-foreground/80 cursor-pointer flex items-center gap-1 transition-colors duration-150"
-                            >
-                              <HelpCircle className="h-3 w-3" />
-                              How to get {field.label}?
-                            </button>
-                          </div>
-                        )}
+                  {/* Form Settings for Form Nodes - Show prominently at the top */}
+                  {selectedNode.data.type === 'form' && (
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
+                        Form Settings
+                      </h3>
+
+                      {/* Activation Toggle */}
+                      <div className="flex items-center justify-between p-3 border border-border/40 rounded-sm bg-muted/20">
+                        <div className="space-y-0.5 flex-1">
+                          <Label htmlFor="form-activation" className="text-xs font-medium text-foreground/90">
+                            Activate Workflow
+                          </Label>
+                          <p className="text-xs text-muted-foreground/70 mt-1 leading-relaxed">
+                            {isWorkflowActive
+                              ? "Workflow is active and waiting for form submissions"
+                              : "Activate to start accepting form submissions"}
+                          </p>
+                        </div>
+                        <Switch
+                          id="form-activation"
+                          checked={isWorkflowActive}
+                          onCheckedChange={handleToggleActivation}
+                          disabled={isSavingActivation || !workflowId}
+                          className="ml-3"
+                        />
                       </div>
-                    );
-                  })}
-                </div>
-              ) : null}
+
+                      {/* Form URL Display */}
+                      <div className="space-y-3 p-3 bg-muted/30 rounded-sm border border-border/40">
+                        <div className="space-y-2.5">
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs font-medium text-foreground/90">Form URL</Label>
+                            {!workflowId && (
+                              <span className="text-xs text-muted-foreground/70 font-medium">
+                                (Save workflow first)
+                              </span>
+                            )}
+                          </div>
+                          {workflowId ? (
+                            <>
+                              <div className="flex gap-2 items-center">
+                                <div className="flex-1 min-w-0 p-2 border border-border/40 rounded-sm bg-background">
+                                  <code className="text-xs font-mono break-all whitespace-normal text-foreground/80">
+                                    {`${window.location.origin}/form/${workflowId}/${selectedNode.id}`}
+                                  </code>
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8 flex-shrink-0 border-border/60 hover:bg-muted/60"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const url = `${window.location.origin}/form/${workflowId}/${selectedNode.id}`;
+                                    navigator.clipboard.writeText(url);
+                                    toast({
+                                      title: 'Copied!',
+                                      description: 'Form URL copied to clipboard',
+                                    });
+                                  }}
+                                  title="Copy form URL"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-8 w-8 flex-shrink-0 border-border/60 hover:bg-muted/60"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const url = `${window.location.origin}/form/${workflowId}/${selectedNode.id}`;
+                                    window.open(url, '_blank');
+                                  }}
+                                  title="Open form in new tab"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                              <p className="text-xs text-muted-foreground/70 leading-relaxed">
+                                Share this URL with users to collect form submissions. Submissions will automatically trigger your workflow.
+                              </p>
+                              <div className="p-2.5 bg-muted/40 border border-border/40 rounded-sm">
+                                <p className="text-xs text-muted-foreground/80 leading-relaxed">
+                                  <strong className="font-medium">Note:</strong> The workflow must be saved and active for the form to work. Users can access this URL directly in their browser to fill out and submit the form.
+                                </p>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="p-2.5 bg-muted/40 border border-border/40 rounded-sm text-xs text-muted-foreground/80">
+                              <strong className="font-medium">Save Required:</strong> Please save the workflow first to generate the form link.
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Form Node Settings */}
+                  {selectedNode.data.type === 'form' ? (
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
+                        Form Configuration
+                      </h3>
+                      <FormNodeSettings
+                        config={{
+                          formTitle: (selectedNode.data.config?.formTitle as string) || 'Form Submission',
+                          formDescription: (selectedNode.data.config?.formDescription as string) || '',
+                          fields: Array.isArray(selectedNode.data.config?.fields)
+                            ? (selectedNode.data.config.fields as any[])
+                            : [],
+                          submitButtonText: (selectedNode.data.config?.submitButtonText as string) || 'Submit',
+                          successMessage: (selectedNode.data.config?.successMessage as string) || 'Thank you for your submission!',
+                          redirectUrl: (selectedNode.data.config?.redirectUrl as string) || '',
+                        }}
+                        onConfigChange={(newConfig) => {
+                          updateNodeConfig(selectedNode.id, newConfig as any);
+                        }}
+                      />
+                    </div>
+                  ) : selectedNode.data.type !== 'form' && (
+                    <>
+                      {/* Custom Google Sheets Settings */}
+                      {selectedNode.data.type === 'google_sheets' ? (
+                        <div className="space-y-4">
+                          <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
+                            Configuration
+                          </h3>
+                          <GoogleSheetsSettings
+                            config={selectedNode.data.config}
+                            onConfigChange={(newConfig) => {
+                              updateNodeConfig(selectedNode.id, newConfig);
+                            }}
+                          />
+                        </div>
+                      ) : nodeDefinition.configFields.length > 0 ? (
+                        <div className="space-y-4">
+                          <h3 className="text-xs font-medium uppercase text-muted-foreground/70 tracking-wide">
+                            Configuration
+                          </h3>
+                          {nodeDefinition.configFields.map((field) => {
+                            const helpInfo = field.helpText ? parseHelpText(field.helpText) : null;
+                            const hasHelpLink = helpInfo !== null;
+                            const hasDescription = field.helpText && !hasHelpLink;
+
+                            return (
+                              <div key={field.key} className="space-y-2">
+                                {/* Top - Heading */}
+                                <Label htmlFor={field.key} className="text-xs font-medium text-foreground/90 flex items-center gap-1">
+                                  {field.label}
+                                  {field.required && <span className="text-destructive/80">*</span>}
+                                </Label>
+
+                                {/* Next - Description (if exists and not a help link) */}
+                                {hasDescription && (
+                                  <p className="text-xs text-muted-foreground/70 leading-relaxed">{field.helpText}</p>
+                                )}
+
+                                {/* Next - Input Field */}
+                                {renderField(field)}
+
+                                {/* Last - User Manual Link at Right Side End */}
+                                {hasHelpLink && (
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedHelp(helpInfo)}
+                                      className="text-xs text-muted-foreground/70 hover:text-foreground/80 cursor-pointer flex items-center gap-1 transition-colors duration-150"
+                                    >
+                                      <HelpCircle className="h-3 w-3" />
+                                      How to get {field.label}?
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                    </>
+                  )}
                 </>
               )}
-            </>
-          )}
             </div>
           </ScrollArea>
 

@@ -1,6 +1,6 @@
 # CtrlChecks AI Workflow OS
 
-**Domain**: `ctrlchecks.ai` | **Global API**: `https://ollama-api.ctrlchecks.ai`
+**Domain**: `ctrlchecks.ai` | **Global API**: `https://diego-ski-deutsche-choir.trycloudflare.com`
 
 ---
 
@@ -48,7 +48,7 @@ npm run dev
 **Set in Supabase Dashboard → Edge Functions → Secrets:**
 
 ```bash
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 OLLAMA_API_KEY=your-api-key-here  # Optional, if FastAPI backend requires auth
 ```
 
@@ -88,11 +88,11 @@ OLLAMA_API_KEY=your-api-key-here  # Optional, if FastAPI backend requires auth
 ```
 *Keep this running!*
 
-**Your Ollama API**: `https://ollama-api.ctrlchecks.ai`
+**Your Ollama API**: `https://diego-ski-deutsche-choir.trycloudflare.com`
 
 **4. Test it:**
 ```powershell
-curl https://ollama-api.ctrlchecks.ai/health
+curl https://diego-ski-deutsche-choir.trycloudflare.com/health
 ```
 
 ### Update Supabase Edge Function
@@ -100,7 +100,7 @@ curl https://ollama-api.ctrlchecks.ai/health
 Go to Supabase Dashboard → Edge Functions → Secrets:
 
 ```
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 ```
 
 ---
@@ -146,7 +146,7 @@ Set `OLLAMA_API_KEY` in:
 
 **"Tunnel not working"**: 
 - Check: `cloudflared tunnel info ollama-api`
-- Test: `curl https://ollama-api.ctrlchecks.ai/health`
+- Test: `curl https://diego-ski-deutsche-choir.trycloudflare.com/health`
 
 **"Model not found"**: 
 ```powershell
@@ -165,7 +165,7 @@ ollama pull llava  # For images
 | Ollama Backend | 8000 | http://localhost:8000 |
 | Ollama Server | 11434 | http://localhost:11434 |
 | Frontend | 5173 | http://localhost:5173 |
-| **Global API** | - | **https://ollama-api.ctrlchecks.ai** |
+| **Global API** | - | **https://diego-ski-deutsche-choir.trycloudflare.com** |
 
 ---
 

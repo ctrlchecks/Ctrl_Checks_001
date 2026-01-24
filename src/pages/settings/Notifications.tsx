@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,13 +23,7 @@ export default function NotificationsSettings() {
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
-  useEffect(() => {
-    if (user) {
-      loadNotifications();
-    }
-  }, [user]);
-
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from("notifications")
@@ -44,7 +38,13 @@ export default function NotificationsSettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+    }
+  }, [user, loadNotifications]);
 
   const markAsRead = async (id: string) => {
     try {
@@ -54,7 +54,7 @@ export default function NotificationsSettings() {
         .eq("id", id);
 
       if (error) throw error;
-      setNotifications(prev => 
+      setNotifications(prev =>
         prev.map(n => n.id === id ? { ...n, read: true } : n)
       );
     } catch (error) {
@@ -105,7 +105,7 @@ export default function NotificationsSettings() {
         <div>
           <h1 className="text-2xl font-bold">Notifications</h1>
           <p className="text-muted-foreground">
-            {unreadCount > 0 
+            {unreadCount > 0
               ? `You have ${unreadCount} unread notification${unreadCount > 1 ? 's' : ''}`
               : "All caught up!"}
           </p>
@@ -139,19 +139,16 @@ export default function NotificationsSettings() {
               {notifications.map((notification) => (
                 <div
                   key={notification.id}
-                  className={`p-4 rounded-lg border transition-colors ${
-                    notification.read 
-                      ? "bg-background border-border" 
-                      : "bg-primary/5 border-primary/20"
-                  }`}
+                  className={`p-4 rounded-lg border transition-colors ${notification.read
+                    ? "bg-background border-border"
+                    : "bg-primary/5 border-primary/20"
+                    }`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className={`mt-1 p-2 rounded-full ${
-                      notification.read ? "bg-muted" : "bg-primary/10"
-                    }`}>
-                      <Bell className={`h-4 w-4 ${
-                        notification.read ? "text-muted-foreground" : "text-primary"
-                      }`} />
+                    <div className={`mt-1 p-2 rounded-full ${notification.read ? "bg-muted" : "bg-primary/10"
+                      }`}>
+                      <Bell className={`h-4 w-4 ${notification.read ? "text-muted-foreground" : "text-primary"
+                        }`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">

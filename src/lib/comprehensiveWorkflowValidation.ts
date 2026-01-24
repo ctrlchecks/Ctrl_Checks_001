@@ -75,7 +75,7 @@ export function validateWorkflowComprehensive(
   });
 
   // 1. CONFIGURATION VALIDATION
-  issues.push(...validateConfiguration(nodes, nodeDefinitions));
+  issues.push(...validateConfiguration(nodes, nodeDefinitions, edges));
 
   // 2. DATA FLOW ANALYSIS
   issues.push(...validateDataFlow(nodes, edges));
@@ -114,7 +114,8 @@ export function validateWorkflowComprehensive(
  */
 function validateConfiguration(
   nodes: Node[],
-  nodeDefinitions: Map<string, NodeTypeDefinition>
+  nodeDefinitions: Map<string, NodeTypeDefinition>,
+  edges: Edge[]
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
@@ -388,7 +389,8 @@ function validatePerformance(nodes: Node[], edges: Edge[]): ValidationIssue[] {
     if (nodeType === 'database_read') {
       const config = (node.data as WorkflowNode['data']).config || {};
       const limit = config.limit || config.maxRecords;
-      if (!limit || limit > 1000) {
+      const limitNum = typeof limit === 'number' ? limit : (typeof limit === 'string' ? parseInt(limit, 10) : 0);
+      if (!limitNum || limitNum > 1000) {
         issues.push({
           nodeId: node.id,
           nodeLabel: (node.data as WorkflowNode['data']).label,

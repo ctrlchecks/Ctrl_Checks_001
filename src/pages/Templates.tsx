@@ -3,7 +3,7 @@
  * Browse and copy workflow templates
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Copy, Star, Clock, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,11 @@ import { getActiveTemplates, copyTemplate } from '@/lib/api/templates';
 import { useToast } from '@/hooks/use-toast';
 import type { Database } from '@/integrations/supabase/types';
 
-type Template = Database['public']['Tables']['templates']['Row'];
+type Template = Database['public']['Tables']['templates']['Row'] & {
+  difficulty?: string;
+  estimated_setup_time?: number;
+  tags?: string[];
+};
 
 export default function Templates() {
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -23,11 +27,7 @@ export default function Templates() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  useEffect(() => {
-    loadTemplates();
-  }, []);
-
-  async function loadTemplates() {
+  const loadTemplates = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getActiveTemplates();
@@ -42,7 +42,11 @@ export default function Templates() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [toast]);
+
+  useEffect(() => {
+    loadTemplates();
+  }, [loadTemplates]);
 
   async function handleCopyTemplate(template: Template) {
     try {

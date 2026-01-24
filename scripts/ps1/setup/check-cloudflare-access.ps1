@@ -6,7 +6,7 @@ param(
     [string]$ApiKey = "c9d747f81f6f34dd0eca4d118860aad1e5eb0",
     [string]$AccountId = "201625088e5bc6142832014d02731ada",
     [string]$ZoneId = "e855c58329f079afc2e5c8ba8bfd975b",
-    [string]$Hostname = "ollama-api.ctrlchecks.ai"
+    [string]$Hostname = "coverage-francis-distributor-sauce.trycloudflare.com"
 )
 
 Write-Host ""
@@ -121,7 +121,7 @@ Write-Host ""
 # Step 5: Check DNS record
 Write-Host "Step 5: Checking DNS record..." -ForegroundColor Yellow
 try {
-    $dnsUrl = "https://api.cloudflare.com/client/v4/zones/$ZoneId/dns_records?name=ollama-api.ctrlchecks.ai"
+    $dnsUrl = "https://api.cloudflare.com/client/v4/zones/$ZoneId/dns_records?name=coverage-francis-distributor-sauce.trycloudflare.com"
     $dnsResponse = Invoke-RestMethod -Uri $dnsUrl -Method GET -Headers $headers -ErrorAction Stop
     
     if ($dnsResponse.result.Count -gt 0) {

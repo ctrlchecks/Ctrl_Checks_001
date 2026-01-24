@@ -67,8 +67,7 @@ export default function ExecutionVisualizer({
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit',
-      fractionalSecondDigits: 3,
-    }).format(date);
+    }).format(date) + '.' + date.getMilliseconds().toString().padStart(3, '0');
   };
 
   return (

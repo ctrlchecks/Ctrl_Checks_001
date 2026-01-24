@@ -1,3 +1,4 @@
+import { ENDPOINTS } from '@/config/endpoints';
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import {
@@ -144,7 +145,7 @@ export function AutonomousAgentWizard() {
         setIsComplete(false);
         setCurrentPhase('');
         setBuildingLogs(['Initializing Autonomous Agent...', 'Loading Node Library...', 'Synthesizing Requirements...']);
-        
+
         // Fallback: Gradually increase progress if backend doesn't send updates
         let fallbackProgressInterval: NodeJS.Timeout | null = null;
         const startFallbackProgress = () => {
@@ -158,7 +159,7 @@ export function AutonomousAgentWizard() {
                 });
             }, 500);
         };
-        
+
         const stopFallbackProgress = () => {
             if (fallbackProgressInterval) {
                 clearInterval(fallbackProgressInterval);
@@ -167,12 +168,15 @@ export function AutonomousAgentWizard() {
         };
 
         try {
-            const config = { ...requirementValues };
-            
+            const config = {
+                ...requirementValues,
+                ollamaBaseUrl: ENDPOINTS.itemBackend
+            };
+
             // Get Supabase URL and session token
             const { data: { session } } = await supabase.auth.getSession();
             const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-            
+
             if (!supabaseUrl) {
                 throw new Error('Supabase URL not configured');
             }
@@ -201,7 +205,7 @@ export function AutonomousAgentWizard() {
             const decoder = new TextDecoder();
             let buffer = '';
             let finalData: any = null;
-            
+
             // Start fallback progress if streaming doesn't provide updates
             startFallbackProgress();
 
@@ -219,14 +223,14 @@ export function AutonomousAgentWizard() {
 
                         try {
                             const update = JSON.parse(line);
-                            
+
                             // Handle progress updates
                             if (update.current_phase) {
                                 // Stop fallback progress when we get real updates
                                 stopFallbackProgress();
-                                
+
                                 setCurrentPhase(update.current_phase);
-                                
+
                                 // Use backend progress_percentage if available, otherwise calculate from phase
                                 let actualProgress = 0;
                                 if (update.progress_percentage !== undefined) {
@@ -234,30 +238,30 @@ export function AutonomousAgentWizard() {
                                 } else {
                                     actualProgress = Math.min(99, getProgressForPhase(update.current_phase));
                                 }
-                                
+
                                 setProgress(prev => Math.max(prev, actualProgress));
-                                
+
                                 const phaseDesc = getPhaseDescription(update.current_phase);
                                 setBuildingLogs(prev => {
                                     if (prev.includes(phaseDesc)) return prev;
                                     return [...prev, phaseDesc];
                                 });
                             }
-                            
+
                             // Handle completion
                             if (update.status === 'completed' || (update.nodes && update.edges)) {
                                 // Stop fallback progress
                                 stopFallbackProgress();
-                                
+
                                 finalData = update;
                                 setProgress(100);
                                 setIsComplete(true);
                                 setBuildingLogs(prev => [...prev, 'Workflow Generated Successfully!']);
-                                
+
                                 // Normalize and save immediately
                                 const { data: { user } } = await supabase.auth.getUser();
                                 const normalized = validateAndFixWorkflow({ nodes: update.nodes, edges: update.edges });
-                                
+
                                 const workflowData = {
                                     name: analysis?.summary.substring(0, 50) || 'AI Generated Workflow',
                                     nodes: normalized.nodes,
@@ -277,12 +281,12 @@ export function AutonomousAgentWizard() {
                                 setGeneratedWorkflowId(savedWorkflow.id);
                                 setNodes(normalized.nodes);
                                 setEdges(normalized.edges);
-                                
+
                                 // Immediately show completion
                                 setStep('complete');
                                 return;
                             }
-                            
+
                             // Handle errors
                             if (update.status === 'error') {
                                 throw new Error(update.error || 'Workflow generation failed');
@@ -308,9 +312,9 @@ export function AutonomousAgentWizard() {
                 });
 
                 if (error) throw error;
-                
+
                 finalData = data;
-                
+
                 // Show progress completion immediately
                 setProgress(100);
                 setIsComplete(true);
@@ -321,7 +325,7 @@ export function AutonomousAgentWizard() {
             if (finalData && finalData.nodes && finalData.edges) {
                 const { data: { user } } = await supabase.auth.getUser();
                 const normalized = validateAndFixWorkflow({ nodes: finalData.nodes, edges: finalData.edges });
-                
+
                 const workflowData = {
                     name: analysis?.summary.substring(0, 50) || 'AI Generated Workflow',
                     nodes: normalized.nodes,
@@ -342,7 +346,7 @@ export function AutonomousAgentWizard() {
                 setNodes(normalized.nodes);
                 setEdges(normalized.edges);
             }
-            
+
             // Stop fallback progress and show completion when 100% is reached
             stopFallbackProgress();
             setProgress(100);
@@ -352,7 +356,7 @@ export function AutonomousAgentWizard() {
         } catch (err: any) {
             // Clean up fallback progress on error
             stopFallbackProgress();
-            
+
             console.error(err);
             toast({ title: 'Build Failed', description: err.message, variant: 'destructive' });
             setStep('confirmation');
@@ -684,8 +688,8 @@ export function AutonomousAgentWizard() {
                                 </p>
                             </div>
                             <div className="flex gap-4 mt-4">
-                                <Button 
-                                    onClick={reset} 
+                                <Button
+                                    onClick={reset}
                                     className="bg-card border-2 border-border text-foreground hover:bg-muted hover:border-border/80 h-12 px-6 font-semibold transition-all shadow-lg"
                                 >
                                     <RefreshCw className="mr-2 h-4 w-4" /> Create Another

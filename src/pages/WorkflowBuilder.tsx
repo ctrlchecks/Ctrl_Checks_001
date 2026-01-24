@@ -47,16 +47,7 @@ export default function WorkflowBuilder() {
     }
   }, [user, authLoading, navigate]);
 
-  // Load workflow if editing - only reset for new workflows
-  useEffect(() => {
-    if (id && id !== 'new' && user) {
-      loadWorkflow(id);
-    } else if (id === 'new') {
-      resetWorkflow();
-    }
-  }, [id, user]);
-
-  const loadWorkflow = async (workflowId: string) => {
+  const loadWorkflow = useCallback(async (workflowId: string) => {
     try {
       const { data, error } = await supabase
         .from('workflows')
@@ -69,13 +60,13 @@ export default function WorkflowBuilder() {
       if (data) {
         setWorkflowId(data.id);
         setWorkflowName(data.name);
-        
+
         // Normalize nodes to ensure they have label, category, icon, etc.
         const normalized = validateAndFixWorkflow({
           nodes: data.nodes || [],
           edges: data.edges || []
         });
-        
+
         setNodes(normalized.nodes);
         setEdges(normalized.edges);
         setIsDirty(false);
@@ -88,7 +79,16 @@ export default function WorkflowBuilder() {
         variant: 'destructive',
       });
     }
-  };
+  }, [setWorkflowId, setWorkflowName, setNodes, setEdges, setIsDirty]);
+
+  // Load workflow if editing - only reset for new workflows
+  useEffect(() => {
+    if (id && id !== 'new' && user) {
+      loadWorkflow(id);
+    } else if (id === 'new') {
+      resetWorkflow();
+    }
+  }, [id, user, loadWorkflow, resetWorkflow]);
 
   const handleSave = useCallback(async () => {
     if (!user) return;
@@ -247,43 +247,43 @@ export default function WorkflowBuilder() {
 
         const isActive = workflowData.status === 'active';
         console.log('Workflow status check:', { workflowId, status: workflowData.status, isActive });
-      const formUrl = `${window.location.origin}/form/${workflowId}/${formNode.id}`;
-      
+        const formUrl = `${window.location.origin}/form/${workflowId}/${formNode.id}`;
+
         if (!isActive) {
           // Workflow is not active - show activation message
-      toast({
-        title: 'Form Trigger Detected',
-        description: `Form Trigger is a blocking trigger. Activate the workflow to start waiting for form submissions. Form URL: ${formUrl}`,
-        duration: 10000,
-      });
-      
-      // Expand console to show form URL
-      if (!consoleExpanded) {
-        setConsoleExpanded(true);
-      }
-      
-      // Don't execute workflow manually - Form Trigger must wait for submission
-      // User should activate workflow instead, which will put execution in WAITING state
-      return;
+          toast({
+            title: 'Form Trigger Detected',
+            description: `Form Trigger is a blocking trigger. Activate the workflow to start waiting for form submissions. Form URL: ${formUrl}`,
+            duration: 10000,
+          });
+
+          // Expand console to show form URL
+          if (!consoleExpanded) {
+            setConsoleExpanded(true);
+          }
+
+          // Don't execute workflow manually - Form Trigger must wait for submission
+          // User should activate workflow instead, which will put execution in WAITING state
+          return;
         } else {
           // Workflow is active - create a waiting execution
           toast({
             title: 'Form Trigger Active',
             description: 'Workflow is active and waiting for form submissions. Creating waiting execution...',
           });
-          
+
           // Expand console to show the waiting execution
           if (!consoleExpanded) {
             setConsoleExpanded(true);
           }
-          
+
           // For active form triggers, call execute-workflow which will handle creating the waiting execution
           // The execute-workflow function detects form triggers and sets status to 'waiting'
           setIsRunning(true);
           try {
             const { data: execData, error: execWorkflowError } = await supabase.functions.invoke('execute-workflow', {
-              body: { 
-                workflowId, 
+              body: {
+                workflowId,
                 input: {} // Empty input - form trigger will wait for submission
               },
             });
@@ -313,7 +313,7 @@ export default function WorkflowBuilder() {
           } finally {
             setIsRunning(false);
           }
-          
+
           return;
         }
       } catch (error) {
@@ -343,9 +343,9 @@ export default function WorkflowBuilder() {
 
     try {
       const { data, error } = await supabase.functions.invoke('execute-workflow', {
-        body: { 
-          workflowId, 
-          input: { 
+        body: {
+          workflowId,
+          input: {
             ...testInput,
             _trigger: 'manual' // Clear execution source tracking
           }
@@ -374,7 +374,7 @@ export default function WorkflowBuilder() {
     } finally {
       setIsRunning(false);
     }
-  }, [nodes, consoleExpanded]);
+  }, [nodes, consoleExpanded, resetAllNodeStatuses]);
 
 
   const onDragStart = useCallback((event: React.DragEvent, nodeType: NodeTypeDefinition) => {
@@ -406,8 +406,8 @@ export default function WorkflowBuilder() {
           {/* Left Panel - Node Library */}
           {nodeLibraryOpen ? (
             <div className="relative w-72 overflow-hidden border-r border-border/60">
-              <NodeLibrary 
-                onDragStart={onDragStart} 
+              <NodeLibrary
+                onDragStart={onDragStart}
                 onClose={() => setNodeLibraryOpen(false)}
               />
             </div>
@@ -434,7 +434,7 @@ export default function WorkflowBuilder() {
           {/* Right Panel - Properties */}
           {propertiesPanelOpen ? (
             <div className="relative overflow-hidden border-l border-border/60">
-              <PropertiesPanel 
+              <PropertiesPanel
                 onClose={() => setPropertiesPanelOpen(false)}
               />
             </div>
@@ -458,7 +458,7 @@ export default function WorkflowBuilder() {
           onToggle={() => setConsoleExpanded(!consoleExpanded)}
         />
       </div>
-      
+
       {/* Debug Panel Overlay */}
       {debugNodeId && <DebugPanel />}
     </div>

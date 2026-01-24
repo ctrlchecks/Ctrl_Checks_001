@@ -19,19 +19,10 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
-// Setup Backend URL - Ensure valid URL with protocol
-const getBackendUrl = () => {
-    const url = import.meta.env.VITE_PYTHON_BACKEND_URL || 'http://localhost:8501';
-    if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
-        return `http://${url}`;
-    }
-    return url;
-};
+import { ENDPOINTS } from '@/config/endpoints';
 
-const PYTHON_BACKEND_URL = getBackendUrl();
-const USE_DIRECT_BACKEND = import.meta.env.VITE_USE_DIRECT_BACKEND === 'true' ||
-    import.meta.env.DEV ||
-    !import.meta.env.VITE_SUPABASE_URL;
+const PYTHON_BACKEND_URL = ENDPOINTS.itemBackend;
+const USE_DIRECT_BACKEND = ENDPOINTS.useDirectBackend;
 
 interface AudioProcessingResult {
     mode: 'transcribe' | 'text-to-speech';
@@ -119,9 +110,9 @@ export default function AudioProcessing({ selectedTools }: AudioProcessingProps 
 
             if (USE_DIRECT_BACKEND) {
                 try {
-                    const apiUrl = `${PYTHON_BACKEND_URL}/api/agent/execute`;
+                    const apiUrl = `${PYTHON_BACKEND_URL}/process`;
                     console.log('[AudioProcessing] Calling backend:', apiUrl);
-                    
+
                     const response = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
@@ -137,8 +128,8 @@ export default function AudioProcessing({ selectedTools }: AudioProcessingProps 
                     let errorMessage = err.message || 'Failed to connect to backend';
                     if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED')) {
                         errorMessage = `Cannot connect to Python backend at ${PYTHON_BACKEND_URL}. ` +
-                                     `Please ensure the backend is running. ` +
-                                     `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
+                            `Please ensure the backend is running. ` +
+                            `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
                     }
                     throw new Error(errorMessage);
                 }

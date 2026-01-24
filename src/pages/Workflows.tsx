@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/integrations/supabase/client';
@@ -28,6 +28,28 @@ type Workflow = Tables<'workflows'> & {
 
 type Execution = Tables<'executions'>;
 
+// Detect workflow type from nodes
+const detectWorkflowType = (nodes: Json): 'chatbot' | 'agent' | 'automation' => {
+  if (!Array.isArray(nodes)) return 'automation';
+
+  const nodeTypes = nodes.map((n: any) => n?.data?.type || n?.type).filter(Boolean);
+
+  // Check for AI nodes (chatbot/agent indicators)
+  const hasAINodes = nodeTypes.some((type: string) =>
+    ['openai_gpt', 'anthropic_claude', 'google_gemini', 'memory'].includes(type)
+  );
+
+  // Check for reasoning/agent patterns
+  const hasReasoning = nodeTypes.some((type: string) =>
+    type.includes('reasoning') || type.includes('agent')
+  );
+
+  if (hasReasoning) return 'agent';
+  if (hasAINodes && nodeTypes.includes('webhook')) return 'chatbot';
+  if (hasAINodes) return 'agent';
+  return 'automation';
+};
+
 export default function Workflows() {
   const { user, loading: authLoading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -45,35 +67,7 @@ export default function Workflows() {
     }
   }, [user, authLoading, navigate]);
 
-  useEffect(() => {
-    if (user) {
-      loadWorkflows();
-    }
-  }, [user]);
-
-  // Detect workflow type from nodes
-  const detectWorkflowType = (nodes: Json): 'chatbot' | 'agent' | 'automation' => {
-    if (!Array.isArray(nodes)) return 'automation';
-    
-    const nodeTypes = nodes.map((n: any) => n?.data?.type || n?.type).filter(Boolean);
-    
-    // Check for AI nodes (chatbot/agent indicators)
-    const hasAINodes = nodeTypes.some((type: string) => 
-      ['openai_gpt', 'anthropic_claude', 'google_gemini', 'memory'].includes(type)
-    );
-    
-    // Check for reasoning/agent patterns
-    const hasReasoning = nodeTypes.some((type: string) => 
-      type.includes('reasoning') || type.includes('agent')
-    );
-    
-    if (hasReasoning) return 'agent';
-    if (hasAINodes && nodeTypes.includes('webhook')) return 'chatbot';
-    if (hasAINodes) return 'agent';
-    return 'automation';
-  };
-
-  const loadWorkflows = async () => {
+  const loadWorkflows = useCallback(async () => {
     try {
       // Load workflows with execution stats
       const { data: workflowsData, error: workflowsError } = await supabase
@@ -121,7 +115,13 @@ export default function Workflows() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadWorkflows();
+    }
+  }, [user, loadWorkflows]);
 
   const loadWorkflowExecutions = async (workflowId: string) => {
     setLoadingExecutions(true);
@@ -135,11 +135,11 @@ export default function Workflows() {
 
       if (error) {
         // Handle 406 errors gracefully (expected when no executions exist)
-        const is406Error = error.code === 'PGRST116' || 
-                          error.message?.includes('406') || 
-                          (error as any).status === 406 ||
-                          (error as any).statusCode === 406;
-        
+        const is406Error = error.code === 'PGRST116' ||
+          error.message?.includes('406') ||
+          (error as any).status === 406 ||
+          (error as any).statusCode === 406;
+
         if (is406Error) {
           setWorkflowExecutions([]);
           return;
@@ -382,7 +382,7 @@ export default function Workflows() {
                         {getWorkflowTypeLabel(workflow.workflow_type)}
                       </Badge>
                     </div>
-                    
+
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <Play className="h-3 w-3" />
@@ -395,7 +395,7 @@ export default function Workflows() {
                         </div>
                       )}
                     </div>
-                    
+
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-muted-foreground">Updated</span>
                       <span>{new Date(workflow.updated_at).toLocaleDateString()}</span>
@@ -469,8 +469,8 @@ export default function Workflows() {
                                   execution.status === 'success'
                                     ? 'bg-success/10 text-success border-success/20'
                                     : execution.status === 'failed'
-                                    ? 'bg-destructive/10 text-destructive border-destructive/20'
-                                    : ''
+                                      ? 'bg-destructive/10 text-destructive border-destructive/20'
+                                      : ''
                                 }
                               >
                                 {execution.status}
@@ -627,7 +627,7 @@ export default function Workflows() {
 
       {/* Workflow Creation Options Overlay */}
       {showCreateOptions && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -637,7 +637,7 @@ export default function Workflows() {
         >
           {/* Blurred Background */}
           <div className="absolute inset-0 bg-background/80 backdrop-blur-md" />
-          
+
           {/* Content */}
           <div className="relative z-10 w-full max-w-4xl px-4 py-8">
             <Button
@@ -665,7 +665,7 @@ export default function Workflows() {
                   </div>
                   <CardTitle className="text-lg font-semibold">Create Workflow Manually</CardTitle>
                   <CardDescription className="text-sm mt-1.5">
-                    Build your workflow step by step using our visual workflow builder. 
+                    Build your workflow step by step using our visual workflow builder.
                     Drag and drop nodes, configure each step, and connect them together.
                   </CardDescription>
                 </CardHeader>
@@ -690,7 +690,7 @@ export default function Workflows() {
                   </div>
                   <CardTitle className="text-lg font-semibold">Create Using AI</CardTitle>
                   <CardDescription className="text-sm mt-1.5">
-                    Describe your workflow in natural language and let AI automatically 
+                    Describe your workflow in natural language and let AI automatically
                     generate the workflow structure for you. Perfect for quick prototyping.
                   </CardDescription>
                 </CardHeader>

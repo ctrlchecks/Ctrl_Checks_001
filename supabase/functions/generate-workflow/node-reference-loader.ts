@@ -497,7 +497,7 @@ This is a fallback node reference. For comprehensive node information, ensure NO
 ### 7.7 ollama
 - **Purpose**: Run local LLMs via Ollama (self-hosted)
 - **Properties**: 
-  - Ollama Server URL (required, text, default: "https://ollama-api.ctrlchecks.ai")
+  - Ollama Server URL (required, text): Set via OLLAMA_BASE_URL environment variable or node config
   - Model Name (required, text, default: "llama2"): e.g., "llama2", "mistral", "codellama"
   - Prompt (required, textarea): Prompt text
   - Temperature (number, default: 0.7)

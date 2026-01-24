@@ -60,7 +60,7 @@ Write-Host ""
 # Test endpoint
 Write-Host "Step 3: Testing endpoint..." -ForegroundColor Yellow
 try {
-    $testResponse = Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $testResponse = Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     if ($testResponse.StatusCode -eq 200) {
         Write-Host "   [OK] Endpoint is now accessible!" -ForegroundColor Green
         Write-Host "   Status: $($testResponse.StatusCode)" -ForegroundColor Gray

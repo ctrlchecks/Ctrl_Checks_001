@@ -16,14 +16,14 @@ This guide ensures Ollama is configured as a **remote, production-safe service**
 Set in Supabase Dashboard → Edge Functions → Secrets:
 
 ```bash
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 OLLAMA_API_KEY=your-api-key-here  # Optional, if FastAPI backend requires auth
 ```
 
 ### URL Requirements
 
 ✅ **ALLOWED:**
-- `https://ollama-api.ctrlchecks.ai`
+- `https://diego-ski-deutsche-choir.trycloudflare.com`
 - `https://ollama.example.com`
 - Any HTTPS endpoint
 
@@ -41,7 +41,7 @@ From your local machine or edge runtime:
 
 ```bash
 # Check DNS resolution
-dig ollama-api.ctrlchecks.ai
+dig coverage-francis-distributor-sauce.trycloudflare.com
 
 # Expected: Returns IP addresses (Cloudflare IPs)
 ```
@@ -50,7 +50,7 @@ dig ollama-api.ctrlchecks.ai
 
 ```bash
 # Test health endpoint
-curl https://ollama-api.ctrlchecks.ai/health
+curl https://diego-ski-deutsche-choir.trycloudflare.com/health
 
 # Expected: {"status":"healthy","service":"ollama-api"}
 ```
@@ -59,7 +59,7 @@ curl https://ollama-api.ctrlchecks.ai/health
 
 ```bash
 # Test models listing
-curl -H "X-API-Key: your-key" https://ollama-api.ctrlchecks.ai/models
+curl -H "X-API-Key: your-key" https://diego-ski-deutsche-choir.trycloudflare.com/models
 
 # Expected: Array of available models
 ```
@@ -79,11 +79,11 @@ const models = await client.listModels(); // Should return models
 
 ### DNS Resolution Fails
 
-**Error:** `DNS resolution failed for ollama-api.ctrlchecks.ai`
+**Error:** `DNS resolution failed for coverage-francis-distributor-sauce.trycloudflare.com`
 
 **Fix:**
 1. Verify Cloudflare Tunnel is running: `cloudflared tunnel run ollama-api`
-2. Check DNS CNAME record: `dig ollama-api.ctrlchecks.ai`
+2. Check DNS CNAME record: `dig coverage-francis-distributor-sauce.trycloudflare.com`
 3. Wait for DNS propagation (up to 5 minutes)
 
 ### TLS/HTTPS Errors
@@ -93,7 +93,7 @@ const models = await client.listModels(); // Should return models
 **Fix:**
 1. Ensure Cloudflare Tunnel is using HTTPS
 2. Check Cloudflare SSL/TLS settings (should be "Full" or "Full (strict)")
-3. Verify certificate is valid: `openssl s_client -connect ollama-api.ctrlchecks.ai:443`
+3. Verify certificate is valid: `openssl s_client -connect coverage-francis-distributor-sauce.trycloudflare.com:443`
 
 ### Health Check Fails
 
@@ -123,8 +123,8 @@ When Ollama is unavailable (DNS/TLS/Health errors), the system will:
 3. **No fallback** → Ollama-only configuration ensures consistent behavior
 
 **Troubleshooting:**
-- Check DNS resolution: `nslookup ollama-api.ctrlchecks.ai`
-- Verify health endpoint: `curl https://ollama-api.ctrlchecks.ai/health`
+- Check DNS resolution: `nslookup coverage-francis-distributor-sauce.trycloudflare.com`
+- Verify health endpoint: `curl https://diego-ski-deutsche-choir.trycloudflare.com/health`
 - Ensure Cloudflare Tunnel is running
 
 ## Monitoring
@@ -132,9 +132,9 @@ When Ollama is unavailable (DNS/TLS/Health errors), the system will:
 ### Logs to Watch
 
 ```
-[OLLAMA] Verifying connection to https://ollama-api.ctrlchecks.ai...
-[OLLAMA] Health check passed for https://ollama-api.ctrlchecks.ai
-[OLLAMA] Attempting model: qwen2.5:7b at https://ollama-api.ctrlchecks.ai
+[OLLAMA] Verifying connection to https://diego-ski-deutsche-choir.trycloudflare.com...
+[OLLAMA] Health check passed for https://diego-ski-deutsche-choir.trycloudflare.com
+[OLLAMA] Attempting model: qwen2.5:7b at https://diego-ski-deutsche-choir.trycloudflare.com
 [OLLAMA] Success with model: qwen2.5:7b
 ```
 
@@ -152,7 +152,7 @@ When Ollama is unavailable (DNS/TLS/Health errors), the system will:
 - [ ] No localhost URLs in code
 - [ ] Cloudflare Tunnel running and connected
 - [ ] DNS CNAME record configured
-- [ ] Health check passes: `curl https://ollama-api.ctrlchecks.ai/health`
+- [ ] Health check passes: `curl https://diego-ski-deutsche-choir.trycloudflare.com/health`
 - [ ] FastAPI backend running on port 8000
 - [ ] API key authentication configured (if required)
 - [ ] Recommended Ollama models pulled (see Model Recommendations below)

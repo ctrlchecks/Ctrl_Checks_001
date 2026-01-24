@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -19,13 +19,7 @@ export default function ProfileSettings() {
     avatar_url: "",
   });
 
-  useEffect(() => {
-    if (user) {
-      loadProfile();
-    }
-  }, [user]);
-
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -47,7 +41,13 @@ export default function ProfileSettings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      loadProfile();
+    }
+  }, [user, loadProfile]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -70,7 +70,7 @@ export default function ProfileSettings() {
     }
   };
 
-  const userInitials = profile.full_name?.slice(0, 2).toUpperCase() || 
+  const userInitials = profile.full_name?.slice(0, 2).toUpperCase() ||
     profile.email?.slice(0, 2).toUpperCase() || "U";
 
   if (loading) {

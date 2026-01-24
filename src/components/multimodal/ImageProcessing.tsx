@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { 
-  Upload, 
-  Image as ImageIcon, 
-  FileText, 
-  BookOpen, 
+import {
+  Upload,
+  Image as ImageIcon,
+  FileText,
+  BookOpen,
   Palette,
   Loader2,
   X,
@@ -18,23 +18,10 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
-// Python backend URL for local development
-// In production, this would be set via environment variable or use Edge Function
-// Ensure we always have a valid URL with protocol
-const getBackendUrl = () => {
-    const url = import.meta.env.VITE_PYTHON_BACKEND_URL || 'http://localhost:8501';
-    if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
-        return `http://${url}`;
-    }
-    return url;
-};
+import { ENDPOINTS } from '@/config/endpoints';
 
-const PYTHON_BACKEND_URL = getBackendUrl();
-
-// Determine if we should use direct Python backend (local dev) or Edge Function (production)
-const USE_DIRECT_BACKEND = import.meta.env.VITE_USE_DIRECT_BACKEND === 'true' || 
-                          import.meta.env.DEV || // Vite's dev mode
-                          !import.meta.env.VITE_SUPABASE_URL; // Fallback if Supabase not configured
+const PYTHON_BACKEND_URL = ENDPOINTS.itemBackend;
+const USE_DIRECT_BACKEND = ENDPOINTS.useDirectBackend;
 
 interface ImageProcessingResult {
   mode: 'short-note' | 'story' | 'image-prompt' | 'text-to-image';
@@ -127,7 +114,7 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
 
     try {
       let base64Image: string | undefined;
-      
+
       // For image-based tasks, convert image to base64
       if (mode !== 'text-to-image') {
         base64Image = await new Promise<string>((resolve, reject) => {
@@ -188,7 +175,7 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
         // LOCAL DEVELOPMENT: Call Python backend directly (bypasses Edge Function)
         const apiUrl = `${PYTHON_BACKEND_URL}/process`;
         console.log('🔧 Local dev mode: Calling Python backend directly at', apiUrl);
-        
+
         try {
           const response = await fetch(apiUrl, {
             method: 'POST',
@@ -200,7 +187,7 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
           });
 
           const responseText = await response.text();
-          
+
           if (!response.ok) {
             throw new Error(`Python backend error (${response.status}): ${responseText || 'Unknown error'}`);
           }
@@ -210,31 +197,31 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
           }
 
           data = JSON.parse(responseText);
-          
+
           if (!data.success) {
             error = { message: data.error || 'Unknown error from Python backend' };
           }
         } catch (fetchError: any) {
           console.error('❌ Direct backend call error:', fetchError);
-          
+
           let errorMessage = fetchError.message || 'Failed to connect to Python backend';
-          
+
           if (fetchError.message?.includes('Failed to fetch') || fetchError.message?.includes('ERR_CONNECTION_REFUSED')) {
             errorMessage = `Cannot connect to Python backend at ${PYTHON_BACKEND_URL}. ` +
-                         `Please ensure the backend is running. ` +
-                         `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
+              `Please ensure the backend is running. ` +
+              `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
           }
-          
+
           error = { message: errorMessage };
         }
       } else {
         // PRODUCTION: Use Edge Function (which proxies to Python backend)
         console.log('🚀 Production mode: Using Supabase Edge Function');
-        
+
         const result = await supabase.functions.invoke('execute-multimodal-agent', {
           body: payload
         });
-        
+
         data = result.data;
         error = result.error;
       }
@@ -250,7 +237,7 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
       if (data && data.success) {
         setProgress(100);
         const duration = Date.now() - startTime;
-        
+
         const result: ImageProcessingResult = {
           mode,
           success: true,
@@ -259,21 +246,21 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
           // For text-to-image, output is a base64 image data URL
           imageUrl: mode === 'text-to-image' ? data.output : undefined
         };
-        
+
         setResults(prev => [...prev, result]);
-        
+
         const modeNames: Record<string, string> = {
           'short-note': 'Short note',
           'story': 'Story',
           'image-prompt': 'Prompt',
           'text-to-image': 'Image'
         };
-        
+
         toast({
           title: 'Success',
           description: `${modeNames[mode] || 'Result'} generated successfully`,
         });
-        
+
         return result;
       } else {
         console.error('❌ Function returned error:', data);
@@ -284,22 +271,22 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
       console.error('❌ Image processing error:', error);
       const duration = Date.now() - startTime;
       const errorMessage = error.message || error.toString() || 'Failed to process image';
-      
+
       const result: ImageProcessingResult = {
         mode,
         success: false,
         error: errorMessage,
         duration
       };
-      
+
       setResults(prev => [...prev, result]);
-      
+
       toast({
         title: 'Processing Failed',
         description: errorMessage.length > 100 ? `${errorMessage.substring(0, 100)}...` : errorMessage,
         variant: 'destructive'
       });
-      
+
       return result;
     } finally {
       setIsProcessing(false);
@@ -466,7 +453,7 @@ export default function ImageProcessing({ selectedTools }: ImageProcessingProps 
                 )}
               </>
             )}
-            
+
             {(!selectedTools || selectedTools.includes('text_to_image')) && (
               <Button
                 onClick={() => processImage('text-to-image')}

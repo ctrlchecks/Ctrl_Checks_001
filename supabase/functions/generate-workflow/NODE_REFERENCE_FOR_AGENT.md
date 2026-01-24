@@ -466,7 +466,7 @@ This document provides essential node information in a concise format for the AI
 ### 7.7 ollama
 - **Purpose**: Run local LLMs via Ollama (self-hosted)
 - **Properties**: 
-  - Ollama Server URL (required, text, default: "https://ollama-api.ctrlchecks.ai")
+  - Ollama Server URL (required, text, default: "https://diego-ski-deutsche-choir.trycloudflare.com")
   - Model Name (required, text, default: "llama2"): e.g., "llama2", "mistral", "codellama"
   - Prompt (required, textarea): Prompt text
   - Temperature (number, default: 0.7)

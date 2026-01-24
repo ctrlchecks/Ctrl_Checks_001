@@ -104,9 +104,9 @@ try {
             action = "allow"
             priority = 1
             paused = $false
-            description = "Allow Ollama API - ollama-api.ctrlchecks.ai"
+            description = "Allow Ollama API - coverage-francis-distributor-sauce.trycloudflare.com"
             filter = @{
-                expression = "(http.host eq `"ollama-api.ctrlchecks.ai`")"
+                expression = "(http.host eq `"coverage-francis-distributor-sauce.trycloudflare.com`")"
             }
         } | ConvertTo-Json -Depth 10
         
@@ -147,7 +147,7 @@ if ($fixesApplied.Count -gt 0) {
 Write-Host ""
 Write-Host "Testing endpoint..." -ForegroundColor Cyan
 try {
-    $testResponse = Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $testResponse = Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     if ($testResponse.StatusCode -eq 200) {
         Write-Host "[SUCCESS] Endpoint is now accessible!" -ForegroundColor Green
         Write-Host "Status: $($testResponse.StatusCode)" -ForegroundColor Gray

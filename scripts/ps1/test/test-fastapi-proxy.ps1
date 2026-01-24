@@ -7,7 +7,7 @@ Write-Host ""
 
 $allTestsPassed = $true
 $baseUrlLocal = "http://localhost:8000"
-$baseUrlRemote = "https://ollama-api.ctrlchecks.ai"
+$baseUrlRemote = "https://diego-ski-deutsche-choir.trycloudflare.com"
 
 # Test 1: Check Ollama Service
 Write-Host "1. Checking Ollama Service (localhost:11434)..." -ForegroundColor Yellow
@@ -116,7 +116,7 @@ if (-not $remoteTestsSkipped) {
     } catch {
         if ($_.Exception.Response.StatusCode -eq 403) {
             Write-Host "   GET /models (Remote): 403 Forbidden - Cloudflare Access blocking" -ForegroundColor Yellow
-            Write-Host "   Fix: Disable Cloudflare Access for ollama-api.ctrlchecks.ai" -ForegroundColor Yellow
+            Write-Host "   Fix: Disable Cloudflare Access for coverage-francis-distributor-sauce.trycloudflare.com" -ForegroundColor Yellow
         } else {
             Write-Host "   GET /models (Remote): ERROR - $_" -ForegroundColor Red
             $allTestsPassed = $false
@@ -151,7 +151,7 @@ if ($allTestsPassed) {
     Write-Host ""
     Write-Host "Endpoints:" -ForegroundColor Cyan
     Write-Host "   Local:  http://localhost:8000" -ForegroundColor White
-    Write-Host "   Remote: https://ollama-api.ctrlchecks.ai" -ForegroundColor White
+    Write-Host "   Remote: https://diego-ski-deutsche-choir.trycloudflare.com" -ForegroundColor White
 } else {
     Write-Host "Some Tests Failed" -ForegroundColor Red
     Write-Host ""

@@ -480,29 +480,6 @@ Output: {newName: "John", status: "active", id: 123}`,
     tips: ['Operations execute in order', 'Use "set" to add/update fields', 'Use "delete" to remove fields', 'Use "rename" to change field names'],
   },
 
-  rename_keys: {
-    overview: 'Renames object keys while preserving values. Useful for data normalization, API compatibility, or restructuring data.',
-    inputs: ['object with keys to rename'],
-    outputs: ['object with renamed keys'],
-    example: `Mappings: {
-  "firstName": "first_name",
-  "lastName": "last_name",
-  "emailAddress": "email"
-}
-
-Input: {
-  firstName: "John",
-  lastName: "Doe",
-  emailAddress: "john@test.com"
-}
-Output: {
-  first_name: "John",
-  last_name: "Doe",
-  email: "john@test.com"
-}`,
-    tips: ['Keys not in mappings remain unchanged', 'Useful for API field name conversion', 'Preserves all values', 'Can rename nested keys with dot notation'],
-  },
-
   aggregate: {
     overview: 'Performs aggregation operations on arrays: sum, average, count, min, or max. Can aggregate by field or group by category.',
     inputs: ['array of items'],
@@ -1067,30 +1044,6 @@ Output: [
     ],
   },
 
-  google_bigquery: {
-    overview: 'Execute SQL queries on BigQuery datasets. Run analytics queries and get results.',
-    inputs: ['projectId', 'datasetId', 'query', 'useLegacySql'],
-    outputs: ['rows', 'totalRows', 'jobComplete'],
-    example: `Project ID: my-project-id
-Dataset ID: my_dataset
-SQL Query: SELECT * FROM \`my-project-id.my_dataset.my_table\` LIMIT 10
-
-Output: {
-  rows: [
-    {column1: "value1", column2: "value2"},
-    {column1: "value3", column2: "value4"}
-  ],
-  totalRows: "2",
-  jobComplete: true
-}`,
-    tips: [
-      'Use backticks for table names: `project.dataset.table`',
-      'Standard SQL recommended (set Use Legacy SQL to false)',
-      'Results automatically formatted as JSON objects',
-      'Large queries may take time',
-    ],
-  },
-
   google_tasks: {
     overview: 'Create, list, update, or complete Google Tasks. Manage your task list programmatically.',
     inputs: ['taskListId', 'taskId (for update/complete)', 'title', 'notes', 'dueDate'],
@@ -1164,54 +1117,6 @@ Output: {
     ],
   },
 
-  jwt: {
-    overview: 'Generate, verify, and decode JSON Web Tokens. Sign tokens with HMAC or RSA algorithms, verify signatures, and decode token payloads.',
-    inputs: ['secret/key', 'payload (for sign)', 'token (for verify/decode)', 'algorithm'],
-    outputs: ['token (sign)', 'valid, header, payload (verify)', 'header, payload (decode)'],
-    example: `Operation: Sign Token
-Algorithm: HS256
-Secret: your-secret-key
-Payload: {"sub": "user123", "exp": 1735689600}
-
-Output: {
-  token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyMTIzIn0...",
-  header: {alg: "HS256", typ: "JWT"},
-  payload: {sub: "user123", exp: 1735689600}
-}`,
-    tips: [
-      'HS256/HS384/HS512 use symmetric keys (secret)',
-      'RS256/RS384/RS512 use asymmetric keys (private/public)',
-      'Include "exp" claim for expiration',
-      'Token format: header.payload.signature',
-    ],
-  },
-
-  okta: {
-    overview: 'Okta SSO and identity management. Manage users, authenticate, and perform directory operations.',
-    inputs: ['domain', 'apiToken', 'userId (for get/update/delete)', 'userData (for create/update)'],
-    outputs: ['user object', 'users array (list)', 'success status'],
-    example: `Operation: Get User
-Domain: dev-123456.okta.com
-API Token: your-api-token
-User ID: 00u1abc123
-
-Output: {
-  id: "00u1abc123",
-  profile: {
-    firstName: "John",
-    lastName: "Doe",
-    email: "john@example.com"
-  },
-  status: "ACTIVE"
-}`,
-    tips: [
-      'Get API token from Okta Admin → Security → API → Tokens',
-      'Domain format: your-domain.okta.com',
-      'Use filter queries for list_users (e.g., status eq "ACTIVE")',
-      'User IDs are returned in create/list operations',
-    ],
-  },
-
   auth0: {
     overview: 'Auth0 identity and access management. Manage users, get tokens, and perform identity operations.',
     inputs: ['domain', 'clientId', 'clientSecret', 'userId (for user ops)', 'userData (for create/update)'],
@@ -1233,32 +1138,6 @@ Output: {
       'User ID format: "auth0|123456" or "google-oauth2|123456"',
       'Use Management API for user operations',
       'Get token operation uses client credentials grant',
-    ],
-  },
-
-  keycloak: {
-    overview: 'Keycloak identity and access management. Get tokens, manage users, and perform SSO operations.',
-    inputs: ['serverUrl', 'realm', 'clientId', 'clientSecret', 'username/password (for get_token)'],
-    outputs: ['access_token', 'refresh_token', 'user object', 'users array'],
-    example: `Operation: Get Token
-Server URL: https://keycloak.example.com
-Realm: master
-Client ID: your-client-id
-Client Secret: your-client-secret
-Username: user@example.com
-Password: password
-
-Output: {
-  access_token: "eyJhbGci...",
-  refresh_token: "def502...",
-  expires_in: 300,
-  token_type: "Bearer"
-}`,
-    tips: [
-      'Realm is usually "master" for admin operations',
-      'Use password grant for user authentication',
-      'Use client credentials for admin API access',
-      'Token endpoint: /realms/{realm}/protocol/openid-connect/token',
     ],
   },
 
@@ -1338,64 +1217,6 @@ Output: {
       'Amount is decimal string (e.g., "10.00")',
       'Order must be captured after creation',
       'Access token auto-generated for API calls',
-    ],
-  },
-
-  quickbooks: {
-    overview: 'QuickBooks accounting operations. Manage invoices, customers, payments, and financial data.',
-    inputs: ['accessToken', 'realmId', 'environment', 'invoiceId', 'customerId', 'invoiceData'],
-    outputs: ['invoice', 'invoices array', 'customer', 'payment'],
-    example: `Operation: Get Invoice
-Access Token: your-access-token
-Realm ID: 123456789
-Environment: sandbox
-Invoice ID: 1
-
-Output: {
-  Invoice: {
-    Id: "1",
-    DocNumber: "1001",
-    TotalAmt: 100.00,
-    Balance: 0.00,
-    CustomerRef: {
-      value: "1",
-      name: "Customer Name"
-    }
-  }
-}`,
-    tips: [
-      'Use OAuth2 to get access token',
-      'Realm ID is your Company ID',
-      'Use sandbox for testing',
-      'Invoice ID is numeric',
-    ],
-  },
-
-  xero: {
-    overview: 'Xero accounting operations. Manage invoices, contacts, payments, and financial records.',
-    inputs: ['accessToken', 'tenantId', 'invoiceId', 'contactId', 'invoiceData'],
-    outputs: ['invoice', 'invoices array', 'contact', 'payment'],
-    example: `Operation: Get Invoice
-Access Token: your-access-token
-Tenant ID: your-tenant-id
-Invoice ID: invoice-id
-
-Output: {
-  Invoices: [{
-    InvoiceID: "invoice-id",
-    Type: "ACCREC",
-    Contact: {
-      Name: "Customer Name"
-    },
-    Total: 100.00,
-    Status: "AUTHORISED"
-  }]
-}`,
-    tips: [
-      'Get access token via OAuth2 flow',
-      'Tenant ID from OAuth connection',
-      'Invoice Type: ACCREC (Accounts Receivable) or ACCPAY (Accounts Payable)',
-      'Contact ID required for creating invoices',
     ],
   },
 

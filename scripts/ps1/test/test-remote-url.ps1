@@ -5,7 +5,7 @@ Write-Host "🧪 Testing Remote URL Setup" -ForegroundColor Cyan
 Write-Host "============================" -ForegroundColor Cyan
 Write-Host ""
 
-$remoteUrl = "https://ollama-api.ctrlchecks.ai"
+$remoteUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 $allTestsPassed = $true
 
 # Test 1: Local Ollama Service

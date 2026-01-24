@@ -126,7 +126,7 @@ Instance Type: g4dn.xlarge
 chmod 400 ~/Downloads/ctrlchecks-key.pem
 
 # Connect to EC2 (replace YOUR_PUBLIC_IP with your actual IP)
-ssh -i ~/Downloads/ctrlchecks-key.pem ubuntu@YOUR_PUBLIC_IP
+ssh -i ~/Downloads/ctrlchecks-key1.pem ubuntu@YOUR_PUBLIC_IP
 ```
 
 ### Step 2.2: SSH to EC2 (Windows)
@@ -138,7 +138,7 @@ Use **Windows Terminal** or **PowerShell**:
 cd Downloads
 
 # Connect to EC2 (replace YOUR_PUBLIC_IP with your actual IP)
-ssh -i ctrlchecks-key.pem ubuntu@YOUR_PUBLIC_IP
+ssh -i ctrlchecks-key1.pem ubuntu@YOUR_PUBLIC_IP
 ```
 
 ### Step 2.3: First-Time Update
@@ -243,19 +243,22 @@ pip install -r requirements.txt
 
 ```bash
 # Create main.py
+cd ~/ctrlchecks-backend
+source venv/bin/activate
+
 cat > main.py << 'EOF'
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional
-import subprocess
+import httpx
 import json
-import asyncio
 import time
 
 app = FastAPI(title="CtrlChecks AI Backend")
 
-# CORS middleware - Allow all origins (configure for production)
+# -------------------------------------------------
+# CORS CONFIG
+# -------------------------------------------------
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -264,192 +267,189 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class WorkflowRequest(BaseModel):
+# -------------------------------------------------
+# CONSTANTS
+# -------------------------------------------------
+OLLAMA_URL = "http://localhost:11434"
+
+# -------------------------------------------------
+# REQUEST MODELS
+# -------------------------------------------------
+class RunRequest(BaseModel):
     prompt: str
-    model: str = "qwen2.5:7b"  # default model
-    max_tokens: Optional[int] = 500
+    model: str = "qwen2.5:7b"
+    timeout: int = 180
 
 class ProcessRequest(BaseModel):
-    """Request schema for /process endpoint (compatible with existing frontend)"""
     task: str
-    image: Optional[str] = None
-    audio: Optional[str] = None
-    input: Optional[str] = None
-    sentence_count: Optional[int] = 5
-    target_language: Optional[str] = None
-    question: Optional[str] = None
-    context: Optional[str] = None
-    steps: Optional[int] = 2
-    guidance_scale: Optional[float] = 1.0
-    speed: Optional[float] = 1.0
-    pitch: Optional[float] = 0.0
-    volume: Optional[float] = 1.0
-    options: Optional[dict] = None
+    input: str
+    model: str = "qwen2.5:7b"
+    timeout: int = 180
 
-def run_ollama(model: str, prompt: str) -> str:
-    """
-    Call Ollama model and return response
-    """
-    try:
-        # Using subprocess to call Ollama
-        result = subprocess.run(
-            ["ollama", "run", model, prompt],
-            capture_output=True,
-            text=True,
-            timeout=180  # 3 minute timeout
-        )
-        
-        if result.returncode != 0:
-            return f"Error: {result.stderr}"
-        
-        return result.stdout.strip()
-    
-    except subprocess.TimeoutExpired:
-        return "Error: Request timeout"
-    except Exception as e:
-        return f"Error: {str(e)}"
+class ChatRequest(BaseModel):
+    model: str = "qwen2.5:7b"
+    messages: list
+    stream: bool = False
+    options: dict = None
 
+# -------------------------------------------------
+# ROUTES
+# -------------------------------------------------
 @app.get("/")
-async def root():
+def root():
     return {
         "service": "CtrlChecks AI Backend",
         "status": "running",
-        "models": ["qwen2.5:7b", "llama3:8b", "mistral:7b"],
         "endpoints": {
-            "/": "Root endpoint",
+            "/": "Root",
             "/health": "Health check",
-            "/run": "Workflow execution (Ollama)",
-            "/process": "Multimodal processing (compatible with frontend)",
-            "/api/agent/execute": "Agent execution (unified endpoint)"
+            "/run": "Direct LLM prompt",
+            "/process": "Task-based processing",
+            "/api/chat": "Ollama Chat Proxy",
+            "/api/tags": "List models",
+            "/api/generate": "Generate endpoint"
         }
     }
 
 @app.get("/health")
-async def health_check():
-    """
-    Health check endpoint
-    """
+def health():
     try:
-        # Quick test of Ollama
-        test_result = run_ollama("qwen2.5:7b", "test")
-        return {
-            "status": "healthy",
-            "ollama": "running",
-            "test_response": test_result[:50] + "..." if len(test_result) > 50 else test_result,
-            "models_available": ["qwen2.5:7b", "llama3:8b", "mistral:7b"]
-        }
-    except Exception as e:
-        return {
-            "status": "unhealthy",
-            "error": str(e)
-        }
-
-@app.post("/run")
-async def run_workflow(request: WorkflowRequest):
-    """
-    Main API endpoint for workflow execution (Ollama-based)
-    """
-    # Validate model
-    valid_models = ["qwen2.5:7b", "llama3:8b", "mistral:7b"]
-    if request.model not in valid_models:
-        raise HTTPException(status_code=400, detail=f"Invalid model. Choose from {valid_models}")
-    
-    # Call Ollama
-    start_time = time.time()
-    response = run_ollama(request.model, request.prompt)
-    latency = time.time() - start_time
+        response = httpx.get(f"{OLLAMA_URL}/api/tags", timeout=10.0)
+        ollama_status = "running" if response.status_code == 200 else "down"
+    except:
+        ollama_status = "down"
     
     return {
-        "success": True,
-        "model": request.model,
-        "prompt": request.prompt,
-        "response": response,
-        "latency": round(latency, 2),
+        "status": "healthy",
+        "ollama": ollama_status,
         "timestamp": time.time()
     }
 
-@app.post("/process")
-async def process_task(request: ProcessRequest):
-    """
-    Multimodal processing endpoint (compatible with existing frontend)
-    Maps frontend tasks to Ollama models
-    """
-    start_time = time.time()
-    
+# -------------------------------------------------
+# OLLAMA PROXY ENDPOINTS
+# -------------------------------------------------
+@app.get("/api/tags")
+async def list_models_proxy():
+    """Proxy for ollama list"""
     try:
-        # Map frontend tasks to appropriate Ollama models and prompts
-        valid_models = ["qwen2.5:7b", "llama3:8b", "mistral:7b"]
-        model = "qwen2.5:7b"  # Default model
-        
-        # Build prompt based on task type
-        prompt = ""
-        
-        if request.task == "image_caption" and request.image:
-            # For image tasks, we'll use text description (frontend should send base64)
-            prompt = "Describe this image in detail: [Image provided]"
-            # Note: Ollama CLI doesn't support images directly via subprocess
-            # For full image support, you'd need Ollama API or different approach
-            prompt = "Generate a detailed image caption based on the provided image data."
-        
-        elif request.task == "summarize" and request.input:
-            prompt = f"Summarize the following text in 2-3 sentences:\n\n{request.input}"
-        
-        elif request.task == "translate" and request.input:
-            target = request.target_language or "Spanish"
-            prompt = f"Translate the following text to {target}:\n\n{request.input}"
-        
-        elif request.task == "extract" and request.input:
-            prompt = f"Extract key information from the following text:\n\n{request.input}"
-        
-        elif request.task == "sentiment" and request.input:
-            prompt = f"Analyze the sentiment of the following text (positive, negative, or neutral) and explain why:\n\n{request.input}"
-        
-        elif request.task == "generate" and request.input:
-            prompt = f"Generate creative content based on: {request.input}"
-        
-        elif request.task == "qa" and request.question:
-            context = request.context or request.input or ""
-            prompt = f"Answer this question based on the context:\n\nQuestion: {request.question}\n\nContext: {context}"
-        
-        elif request.task == "chat" and request.input:
-            prompt = request.input
-        
-        else:
-            raise HTTPException(status_code=400, detail=f"Task '{request.task}' not supported or missing required input")
-        
-        # Call Ollama
-        response = run_ollama(model, prompt)
-        latency = time.time() - start_time
-        
-        return {
-            "success": True,
-            "output": response,
-            "model_used": model,
-            "processing_time": round(latency, 2)
-        }
-    
-    except HTTPException:
-        raise
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.get(f"{OLLAMA_URL}/api/tags")
+            if resp.status_code != 200:
+                raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            return resp.json()
     except Exception as e:
-        latency = time.time() - start_time
-        return {
-            "success": False,
-            "error": str(e),
-            "processing_time": round(latency, 2)
-        }
+        raise HTTPException(status_code=500, detail=f"Ollama proxy error: {str(e)}")
 
-@app.post("/api/agent/execute")
-async def execute_agent(request: ProcessRequest):
-    """
-    Unified entry point for Multi-Agent Tools
-    Routes to /process logic
-    """
-    return await process_task(request)
+@app.get("/models")
+async def list_models_alias():
+    return await list_models_proxy()
+
+@app.post("/api/chat")
+async def chat_proxy(request: Request):
+    """Proxy for ollama chat"""
+    try:
+        body = await request.json()
+        print(f"Received chat request for model: {body.get('model')}")
+        
+        # Set longer timeout for generation
+        timeout = 120.0 if body.get('stream', False) else 180.0
+        
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            resp = await client.post(f"{OLLAMA_URL}/api/chat", json=body)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            return resp.json()
+            
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Request timeout")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Proxy error: {str(e)}")
+
+@app.post("/api/generate")
+async def generate_proxy(request: Request):
+    """Proxy for ollama generate"""
+    try:
+        body = await request.json()
+        print(f"Received generate request for model: {body.get('model')}")
+        
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            resp = await client.post(f"{OLLAMA_URL}/api/generate", json=body)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            return resp.json()
+            
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Request timeout")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Proxy error: {str(e)}")
+
+# -------------------------------------------------
+# LEGACY ENDPOINTS (for compatibility)
+# -------------------------------------------------
+@app.post("/run")
+async def run(req: RunRequest):
+    """Legacy endpoint - use /api/generate instead"""
+    try:
+        async with httpx.AsyncClient(timeout=req.timeout) as client:
+            payload = {
+                "model": req.model,
+                "prompt": req.prompt,
+                "stream": False
+            }
+            resp = await client.post(f"{OLLAMA_URL}/api/generate", json=payload)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            
+            result = resp.json()
+            return {
+                "success": True,
+                "model": req.model,
+                "response": result.get("response", ""),
+                "latency": result.get("total_duration", 0) / 1_000_000_000  # Convert ns to seconds
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/process")
+async def process(req: ProcessRequest):
+    """Legacy task-based endpoint"""
+    try:
+        # Build prompt from task
+        prompt = f"""
+Task: {req.task}
+
+Input:
+{req.input}
+
+Please provide the requested output.
+"""
+        
+        async with httpx.AsyncClient(timeout=req.timeout) as client:
+            payload = {
+                "model": req.model,
+                "prompt": prompt,
+                "stream": False
+            }
+            resp = await client.post(f"{OLLAMA_URL}/api/generate", json=payload)
+            if resp.status_code != 200:
+                raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            
+            result = resp.json()
+            return {
+                "success": True,
+                "task": req.task,
+                "output": result.get("response", ""),
+                "model_used": req.model,
+                "processing_time": result.get("total_duration", 0) / 1_000_000_000
+            }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=8000)
 EOF
+
 ```
 
 ### Step 4.4: Create Ollama Wrapper (Optional - Enhanced Version)
@@ -642,6 +642,28 @@ WantedBy=multi-user.target
 
 **Save and exit:** `Ctrl+X`, then `Y`, then `Enter`
 
+```bash
+sudo nano /etc/systemd/system/ollama.service
+```
+
+**Add this content:**
+```ini
+[Unit]
+Description=Ollama Service
+After=network-online.target
+
+[Service]
+Environment="OLLAMA_HOST=0.0.0.0"
+ExecStart=/usr/local/bin/ollama serve
+User=ollama
+Group=ollama
+Restart=always
+RestartSec=3
+Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin"
+
+[Install]
+WantedBy=default.target
+```
 ### Step 6.2: Enable and Start Service
 
 ```bash
@@ -702,34 +724,198 @@ cloudflared tunnel --url http://localhost:8000
 
 **⚠️ Save this URL** - your frontend will use it!
 
-### Step 7.3: Setup Persistent Tunnel (Recommended)
+### Step 7.3: Setup Persistent Tunnel with Your Domain (Recommended)
 
-For production, set up a named tunnel:
+For production, set up a named tunnel with your custom domain:
+
+#### Step 7.3.1: Login to Cloudflare
 
 ```bash
-# Login to Cloudflare (optional, for persistent tunnels)
+# Login to Cloudflare (this will open browser for authentication)
 cloudflared tunnel login
+```
 
-# Create a named tunnel
+**What happens:**
+1. Browser opens to Cloudflare login page
+2. Login with your Cloudflare account
+3. Select your domain (e.g., `ctrlchecks.ai`)
+4. Authorize the tunnel
+
+#### Step 7.3.2: Create Named Tunnel
+
+```bash
+# Create a named tunnel (replace 'ctrlchecks-backend' with your preferred name)
 cloudflared tunnel create ctrlchecks-backend
+```
 
-# Create config file
+**Expected output:**
+```
+Created tunnel ctrlchecks-backend with id: abc12345-def6-7890-abcd-ef1234567890
+```
+
+**⚠️ Save the tunnel ID** - you'll need it for the config file!
+
+#### Step 7.3.3: Create Tunnel Configuration
+
+```bash
+# Create config directory
 mkdir -p ~/.cloudflared
+
+# Create config file (replace YOUR_DOMAIN and TUNNEL_ID)
 cat > ~/.cloudflared/config.yml << 'EOF'
-tunnel: ctrlchecks-backend
-credentials-file: /home/ubuntu/.cloudflared/ctrlchecks-backend.json
+tunnel: YOUR_TUNNEL_ID
+credentials-file: /home/ubuntu/.cloudflared/YOUR_TUNNEL_ID.json
 
 ingress:
-  - hostname: your-domain.com  # Replace with your domain
+  # Your custom domain pointing to FastAPI backend
+  - hostname: api.yourdomain.com  # Replace with your subdomain
+    service: http://localhost:8000
+  
+  # Catch-all rule (MUST be last)
+  - service: http_status:404
+EOF
+```
+
+**Example for `ctrlchecks.ai`:**
+```bash
+cat > ~/.cloudflared/config.yml << 'EOF'
+tunnel: abc12345-def6-7890-abcd-ef1234567890
+credentials-file: /home/ubuntu/.cloudflared/abc12345-def6-7890-abcd-ef1234567890.json
+
+ingress:
+  - hostname: api.ctrlchecks.ai
     service: http://localhost:8000
   - service: http_status:404
 EOF
-
-# Run tunnel as service
-sudo cloudflared service install
-sudo systemctl start cloudflared
-sudo systemctl enable cloudflared
 ```
+
+**Or if you want root domain:**
+```bash
+cat > ~/.cloudflared/config.yml << 'EOF'
+tunnel: abc12345-def6-7890-abcd-ef1234567890
+credentials-file: /home/ubuntu/.cloudflared/abc12345-def6-7890-abcd-ef1234567890.json
+
+ingress:
+  - hostname: ctrlchecks.ai
+    service: http://localhost:8000
+  - service: http_status:404
+EOF
+```
+
+#### Step 7.3.4: Configure DNS Record
+
+**Option A: Using Cloudflare CLI (Recommended)**
+
+```bash
+# Create DNS record automatically (replace with your domain)
+cloudflared tunnel route dns ctrlchecks-backend api.ctrlchecks.ai
+```
+
+**Option B: Manual DNS Setup in Cloudflare Dashboard**
+
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com)
+2. Select your domain (e.g., `ctrlchecks.ai`)
+3. Go to **DNS** → **Records**
+4. Click **Add record**
+5. Configure:
+   - **Type:** `CNAME`
+   - **Name:** `api` (or leave blank for root domain)
+   - **Target:** `YOUR_TUNNEL_ID.cfargotunnel.com` (e.g., `abc12345-def6-7890-abcd-ef1234567890.cfargotunnel.com`)
+   - **Proxy status:** ✅ **Proxied** (orange cloud icon) - **IMPORTANT!**
+6. Click **Save**
+
+**Example DNS Record:**
+```
+Type: CNAME
+Name: api
+Target: abc12345-def6-7890-abcd-ef1234567890.cfargotunnel.com
+Proxy: ✅ Proxied (orange cloud)
+```
+
+#### Step 7.3.5: Install Tunnel as System Service
+
+```bash
+# Install cloudflared as a system service
+sudo cloudflared service install
+
+# Start the tunnel service
+sudo systemctl start cloudflared
+
+# Enable auto-start on boot
+sudo systemctl enable cloudflared
+
+# Check status
+sudo systemctl status cloudflared
+```
+
+**Expected output:**
+```
+● cloudflared.service - cloudflared
+   Loaded: loaded
+   Active: active (running)
+```
+
+#### Step 7.3.6: Verify Tunnel is Running
+
+```bash
+# Check tunnel status
+sudo systemctl status cloudflared
+
+# View tunnel logs
+sudo journalctl -u cloudflared -f
+
+# Test your domain (wait 2-3 minutes for DNS propagation)
+curl https://api.yourdomain.com/health
+```
+
+**Expected response:**
+```json
+{"status": "healthy", "ollama": "running", "timestamp": 1234567890}
+```
+
+#### Step 7.3.7: Verify DNS Propagation
+
+```bash
+# Check DNS resolution (replace with your domain)
+nslookup api.yourdomain.com
+
+# Or use dig
+dig api.yourdomain.com
+
+# Test HTTPS connection
+curl -I https://api.yourdomain.com/health
+```
+
+**DNS should resolve to Cloudflare IPs** (e.g., `104.16.x.x` or `172.64.x.x`)
+
+#### Troubleshooting DNS Issues
+
+If DNS doesn't resolve after 10-15 minutes:
+
+1. **Verify DNS record in Cloudflare:**
+   - Go to Cloudflare Dashboard → DNS → Records
+   - Check CNAME record exists
+   - Ensure it's **Proxied** (orange cloud, not gray)
+
+2. **Check tunnel is running:**
+   ```bash
+   sudo systemctl status cloudflared
+   sudo journalctl -u cloudflared -n 50
+   ```
+
+3. **Verify config file:**
+   ```bash
+   cat ~/.cloudflared/config.yml
+   ```
+
+4. **Test tunnel manually:**
+   ```bash
+   # Stop service
+   sudo systemctl stop cloudflared
+   
+   # Run manually to see errors
+   cloudflared tunnel --config ~/.cloudflared/config.yml run ctrlchecks-backend
+   ```
 
 ---
 

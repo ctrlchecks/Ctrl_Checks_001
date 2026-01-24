@@ -40,7 +40,7 @@ Write-Host "3. Setting up environment..." -ForegroundColor Yellow
 $envFile = "AI_Agent\multimodal_backend\.env"
 if (-not (Test-Path $envFile)) {
     @"
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 "@ | Out-File -FilePath $envFile -Encoding UTF8
     Write-Host "   .env file created" -ForegroundColor Green
 } else {

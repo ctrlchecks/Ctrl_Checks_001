@@ -11,8 +11,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
-// Python backend URL - should be set as environment variable
-const PYTHON_BACKEND_URL = Deno.env.get("PYTHON_BACKEND_URL") || "http://localhost:8501";
+// Python backend URL - REQUIRED environment variable (no default for production)
+const PYTHON_BACKEND_URL = Deno.env.get("PYTHON_BACKEND_URL");
 
 // Maximum payload size (10MB for images)
 const MAX_PAYLOAD_SIZE = 10 * 1024 * 1024; // 10MB
@@ -168,6 +168,18 @@ async function proxyToPythonBackend(payload: any): Promise<Response> {
  * Main handler
  */
 serve(async (req) => {
+  // Validate PYTHON_BACKEND_URL is configured
+  if (!PYTHON_BACKEND_URL) {
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: "PYTHON_BACKEND_URL not configured",
+        details: "Set PYTHON_BACKEND_URL in Supabase Dashboard → Edge Functions → Secrets"
+      }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

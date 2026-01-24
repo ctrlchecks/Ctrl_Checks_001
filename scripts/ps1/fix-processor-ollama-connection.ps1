@@ -44,7 +44,7 @@ if ($tunnelProcess) {
 Write-Host ""
 Write-Host "4. Testing remote Ollama endpoint..." -ForegroundColor Yellow
 try {
-    $response = Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $response = Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     Write-Host "   ✅ Remote Ollama endpoint is accessible" -ForegroundColor Green
 } catch {
     if ($_.Exception.Response.StatusCode -eq 530) {

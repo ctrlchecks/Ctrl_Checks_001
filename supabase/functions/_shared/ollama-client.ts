@@ -13,6 +13,12 @@
  * NEVER uses localhost - treats Ollama as a remote service
  */
 
+declare const Deno: {
+  env: {
+    get(key: string): string | undefined;
+  };
+};
+
 import { fetchWithTimeout, detectNetworkError, LLM_FETCH_TIMEOUT_MS } from './timeout-utils.ts';
 
 export interface ChatMessage {
@@ -111,7 +117,7 @@ export class OllamaClient {
     this.baseUrl = this._validateAndNormalizeUrl(baseUrl);
     this.defaultTimeout = defaultTimeout;
     this.maxRetries = maxRetries;
-    // FORCE native Ollama mode for ollama-api.ctrlchecks.ai
+    // FORCE native Ollama mode (not OpenAI-compatible)
     // Use /api/chat ONLY (not /v1/chat/completions)
     // The server behind the tunnel MUST run Ollama on port 11434
     this.isOpenAICompatible = false; // Always use native Ollama API
@@ -122,18 +128,18 @@ export class OllamaClient {
    */
   private _validateAndNormalizeUrl(url: string): string {
     const normalized = url.replace(/\/$/, ''); // Remove trailing slash
-    
+
     // Allow localhost for local development/testing (if explicitly allowed)
     const allowLocalhost = Deno.env.get('OLLAMA_ALLOW_LOCALHOST') === 'true';
-    
+
     // BLOCK localhost in production (unless explicitly allowed)
-    if (!allowLocalhost && (normalized.includes('localhost') || 
-        normalized.includes('127.0.0.1') || 
-        normalized.includes('host.docker.internal'))) {
+    if (!allowLocalhost && (normalized.includes('localhost') ||
+      normalized.includes('127.0.0.1') ||
+      normalized.includes('host.docker.internal'))) {
       throw new Error(
         `FATAL: localhost URLs are forbidden in production. ` +
         `Set OLLAMA_ALLOW_LOCALHOST=true for local testing, or ` +
-        `use a remote HTTPS endpoint (e.g., https://ollama-api.ctrlchecks.ai). ` +
+        `set OLLAMA_BASE_URL to a remote HTTPS endpoint in Supabase Dashboard → Edge Functions → Secrets. ` +
         `Provided URL: ${url}`
       );
     }
@@ -164,7 +170,7 @@ export class OllamaClient {
       // In Deno edge runtime, we can't directly resolve DNS
       // Instead, we attempt a connection and check for DNS-specific errors
       const testUrl = `${this.baseUrl}/health`;
-      
+
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
@@ -187,21 +193,21 @@ export class OllamaClient {
         };
       } catch (error: unknown) {
         clearTimeout(timeoutId);
-        
+
         const errorMsg = error instanceof Error ? error.message : String(error);
-        
+
         // Check for DNS-specific errors
-        if (errorMsg.includes('DNS') || 
-            errorMsg.includes('ENOTFOUND') || 
-            errorMsg.includes('getaddrinfo') ||
-            errorMsg.includes('Failed to fetch') ||
-            errorMsg.includes('network error')) {
+        if (errorMsg.includes('DNS') ||
+          errorMsg.includes('ENOTFOUND') ||
+          errorMsg.includes('getaddrinfo') ||
+          errorMsg.includes('Failed to fetch') ||
+          errorMsg.includes('network error')) {
           throw new OllamaDNSError(
             this.baseUrl,
             `DNS resolution failed for ${hostname}: ${errorMsg}`
           );
         }
-        
+
         // Other errors (TLS, timeout) are not DNS failures
         // We'll catch those in health check
         this.dnsVerified = true;
@@ -214,7 +220,7 @@ export class OllamaClient {
       if (error instanceof OllamaDNSError) {
         throw error;
       }
-      
+
       const errorMsg = error instanceof Error ? error.message : String(error);
       throw new OllamaDNSError(
         this.baseUrl,
@@ -237,8 +243,7 @@ export class OllamaClient {
       await this.verifyDNS();
 
       // Use FastAPI proxy endpoint (/models or /api/tags)
-      // ollama-api.ctrlchecks.ai now serves FastAPI proxy (port 8000), not direct Ollama
-      // FastAPI proxy forwards to local Ollama (port 11434) - more secure
+      // FastAPI proxy (port 8000) forwards to local Ollama (port 11434) - more secure
       const healthUrl = `${this.baseUrl}/models`;
       console.log(`[OLLAMA] Health check: Using native Ollama endpoint: ${healthUrl}`);
 
@@ -270,7 +275,7 @@ export class OllamaClient {
               `Cloudflare is blocking access to ${this.baseUrl}. ` +
               `This is usually caused by Cloudflare Access, Bot Fight Mode, or WAF rules. ` +
               `To fix: 1) Go to Cloudflare Dashboard → Security → Bots → Turn OFF Bot Fight Mode, ` +
-              `2) Go to Zero Trust → Access → Applications → Remove/disable ollama-api.ctrlchecks.ai, ` +
+              `2) Go to Zero Trust → Access → Applications → Remove/disable ${this.baseUrl}, ` +
               `3) Check Security → WAF → Custom Rules for blocking rules. ` +
               `See FIX_CLOUDFLARE_403_ERROR.md for detailed instructions.`;
             console.error(`[OLLAMA] ${helpfulMessage}`);
@@ -300,18 +305,18 @@ export class OllamaClient {
         return true;
       } catch (error: unknown) {
         clearTimeout(timeoutId);
-        
+
         if (error instanceof OllamaDNSError || error instanceof OllamaHealthCheckError) {
           throw error;
         }
 
         const errorMsg = error instanceof Error ? error.message : String(error);
-        
+
         // Check for TLS errors
-        if (errorMsg.includes('certificate') || 
-            errorMsg.includes('TLS') || 
-            errorMsg.includes('SSL') ||
-            errorMsg.includes('CERT')) {
+        if (errorMsg.includes('certificate') ||
+          errorMsg.includes('TLS') ||
+          errorMsg.includes('SSL') ||
+          errorMsg.includes('CERT')) {
           throw new OllamaTLSError(
             this.baseUrl,
             `TLS error during health check: ${errorMsg}`
@@ -324,16 +329,156 @@ export class OllamaClient {
         );
       }
     } catch (error: unknown) {
-      if (error instanceof OllamaDNSError || 
-          error instanceof OllamaTLSError || 
-          error instanceof OllamaHealthCheckError) {
+      if (error instanceof OllamaDNSError ||
+        error instanceof OllamaTLSError ||
+        error instanceof OllamaHealthCheckError) {
         throw error;
       }
-      
+
       throw new OllamaHealthCheckError(
         this.baseUrl,
         `Health check failed: ${error instanceof Error ? error.message : String(error)}`
       );
+    }
+  }
+
+  /**
+   * Stream chat completion (for streaming responses)
+   */
+  async *streamChatCompletion(
+    model: string,
+    messages: ChatMessage[],
+    options: ChatCompletionOptions = {}
+  ): AsyncGenerator<OllamaResponse, void, unknown> {
+    // Check abort signal first
+    if (options.abortSignal?.aborted) {
+      throw new Error('Request aborted before chat completion');
+    }
+
+    // Ensure health check passed
+    if (!this.healthChecked) {
+      await this.healthCheck();
+    }
+
+    // FORCE native Ollama endpoint: /api/chat ONLY
+    const url = `${this.baseUrl}/api/chat`;
+
+    console.log(`[OLLAMA_CLIENT] Streaming chat completion: ${url} (mode: native Ollama, stream=true)`);
+
+    // Native Ollama format (uses /api/chat with stream=true)
+    const payload = {
+      model: model,
+      messages: messages.map(msg => ({
+        role: msg.role,
+        content: msg.content,
+        ...(msg.images && { images: msg.images })
+      })),
+      stream: true, // Enable streaming
+      options: {
+        temperature: options.temperature ?? 0.7,
+        top_p: options.top_p ?? 0.9,
+        top_k: options.top_k ?? 40,
+        num_predict: options.max_tokens ?? 2048,
+      }
+    };
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    const apiKey = Deno.env.get('OLLAMA_API_KEY');
+    if (apiKey) {
+      headers['X-API-Key'] = apiKey;
+    }
+
+    // Create abort controller for streaming
+    const localController = new AbortController();
+    const timeoutMs = Math.min(this.defaultTimeout, LLM_FETCH_TIMEOUT_MS);
+    const timeoutId = setTimeout(() => {
+      localController.abort();
+    }, timeoutMs);
+
+    // Combine with global abort signal
+    if (options.abortSignal) {
+      options.abortSignal.addEventListener('abort', () => {
+        localController.abort();
+      });
+    }
+
+    try {
+      const response = await fetchWithTimeout(
+        url,
+        {
+          method: 'POST',
+          headers: headers,
+          body: JSON.stringify(payload),
+          signal: localController.signal,
+        },
+        timeoutMs
+      );
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Ollama streaming error ${response.status}: ${errorText}`);
+      }
+
+      // Stream the response
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('No response body reader available for streaming');
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) {
+            break;
+          }
+
+          buffer += decoder.decode(value, { stream: true });
+          
+          // Process complete lines
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || ''; // Keep incomplete line in buffer
+
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            
+            try {
+              const chunk = JSON.parse(line) as OllamaResponse;
+              yield chunk;
+              
+              // Check if done
+              if (chunk.done) {
+                return;
+              }
+              
+              // Check abort signal during streaming
+              if (localController.signal.aborted || options.abortSignal?.aborted) {
+                throw new Error('Request aborted during streaming');
+              }
+            } catch (parseError) {
+              // Skip invalid JSON lines
+              console.warn(`[OLLAMA_CLIENT] Failed to parse chunk: ${line.substring(0, 100)}`);
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    } catch (error: unknown) {
+      clearTimeout(timeoutId);
+      
+      if (error instanceof Error && (error.message.includes('aborted') || error.message.includes('timeout'))) {
+        throw new Error(`Streaming request aborted: ${error.message}`);
+      }
+      throw error;
     }
   }
 
@@ -349,7 +494,7 @@ export class OllamaClient {
     if (options.abortSignal?.aborted) {
       throw new Error('Request aborted before chat completion');
     }
-    
+
     // Ensure health check passed
     if (!this.healthChecked) {
       await this.healthCheck();
@@ -357,10 +502,10 @@ export class OllamaClient {
 
     // FORCE native Ollama endpoint: /api/chat ONLY
     const url = `${this.baseUrl}/api/chat`;
-    
+
     console.log(`[OLLAMA_CLIENT] provider=ollama, baseUrl=${this.baseUrl}, endpoint=/api/chat, aborted=${options.abortSignal?.aborted || false}`);
     console.log(`[OLLAMA_CLIENT] Chat completion: ${url} (mode: native Ollama)`);
-    
+
     // Native Ollama format (uses /api/chat)
     const payload = {
       model: model,
@@ -379,19 +524,19 @@ export class OllamaClient {
     };
 
     const response = await this._makeRequest(url, payload, 0, options.abortSignal);
-    
+
     // DEBUG: Log full response structure
     console.log(`[OLLAMA_CLIENT] Raw response received:`, JSON.stringify(response, null, 2).substring(0, 500));
     console.log(`[OLLAMA_CLIENT] isOpenAICompatible: ${this.isOpenAICompatible}, has choices: ${(response as any)?.choices ? 'yes' : 'no'}`);
-    
-      // Handle native Ollama response format (always)
-      console.log(`[OLLAMA_CLIENT] Using native Ollama response format`);
-      if (response && typeof response === 'object') {
-        const hasMessage = (response as any).message?.content !== undefined;
-        const hasResponse = (response as any).response !== undefined;
-        console.log(`[OLLAMA_CLIENT] Native format - has message: ${hasMessage}, has response: ${hasResponse}`);
-      }
-      return response;
+
+    // Handle native Ollama response format (always)
+    console.log(`[OLLAMA_CLIENT] Using native Ollama response format`);
+    if (response && typeof response === 'object') {
+      const hasMessage = (response as any).message?.content !== undefined;
+      const hasResponse = (response as any).response !== undefined;
+      console.log(`[OLLAMA_CLIENT] Native format - has message: ${hasMessage}, has response: ${hasResponse}`);
+    }
+    return response;
   }
 
   /**
@@ -409,7 +554,7 @@ export class OllamaClient {
     }
 
     const url = `${this.baseUrl}/api/generate`;
-    
+
     const payload: any = {
       model: model,
       prompt: prompt,
@@ -444,14 +589,14 @@ export class OllamaClient {
     const connectionStartTime = Date.now();
     let dnsTime = 0;
     let connectionTime = 0;
-    
+
     // CHECK ABORT SIGNAL FIRST: Fail immediately if aborted
     if (abortSignal?.aborted) {
       const executionTime = Date.now() - startTime;
       console.error(`[OLLAMA_CLIENT] Request aborted before start: url=${url}, executionTimeMs=${executionTime}, aborted=true`);
       throw new Error(`Request aborted: Previous phase timed out`);
     }
-    
+
     // Log DNS resolution attempt
     try {
       const urlObj = new URL(url);
@@ -461,28 +606,33 @@ export class OllamaClient {
     } catch (urlError) {
       console.error(`[OLLAMA_CLIENT] Invalid URL: ${url}`, urlError);
     }
-    
+
+    // DECLARE ABORT CONTROLLER AND TIMEOUT OUTSIDE TRY BLOCK
+    // This ensures they're accessible in the catch block
+    let localController: AbortController | undefined;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
     try {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
-      
+
       const apiKey = Deno.env.get('OLLAMA_API_KEY');
       if (apiKey) {
         headers['X-API-Key'] = apiKey;
       }
 
       // Create combined abort signal (local timeout + global abort)
-      const localController = new AbortController();
+      localController = new AbortController();
       const timeoutMs = Math.min(this.defaultTimeout, LLM_FETCH_TIMEOUT_MS);
-      const timeoutId = setTimeout(() => {
-        localController.abort();
+      timeoutId = setTimeout(() => {
+        localController!.abort();
       }, timeoutMs);
-      
+
       // Combine with global abort signal
       if (abortSignal) {
         abortSignal.addEventListener('abort', () => {
-          localController.abort();
+          localController!.abort();
         });
       }
 
@@ -497,13 +647,13 @@ export class OllamaClient {
           method: 'POST',
           headers: headers,
           body: JSON.stringify(payload),
-          signal: localController.signal,
+          signal: localController!.signal,
         },
         timeoutMs
       );
-      
+
       clearTimeout(timeoutId);
-      
+
       const responseReceivedTime = Date.now();
       connectionTime = responseReceivedTime - connectionEstablishedTime;
       console.log(`[OLLAMA_CLIENT] Connection established: Took ${connectionTime}ms`);
@@ -518,29 +668,29 @@ export class OllamaClient {
         console.error(`[OLLAMA_CLIENT] Request failed after ${executionTime}ms`);
         console.error(`[OLLAMA_CLIENT] DNS resolution: ${dnsTime}ms, Connection: ${connectionTime}ms`);
         console.error(`[OLLAMA_CLIENT] Response headers:`, Object.fromEntries(response.headers.entries()));
-        
+
         // Distinguish timeout vs connection refusal
         if (executionTime >= timeoutMs - 100) {
           console.error(`[OLLAMA_CLIENT] Error type: TIMEOUT (exceeded ${timeoutMs}ms)`);
         } else if (response.status === 0 || response.status === 502 || response.status === 503) {
           console.error(`[OLLAMA_CLIENT] Error type: CONNECTION_REFUSED or SERVICE_UNAVAILABLE`);
         }
-        
+
         const actualStatusCode = response.status;
         let detectedStatusCode = actualStatusCode;
-        
+
         // Handle 403 Forbidden - Cloudflare Access/WAF blocking
         if (actualStatusCode === 403) {
           const helpfulMessage = `HTTP 403 Forbidden: Cloudflare is blocking access to ${this.baseUrl}. ` +
             `This is usually caused by Cloudflare Access, Bot Fight Mode, or WAF rules. ` +
             `To fix: 1) Go to Cloudflare Dashboard → Security → Bots → Turn OFF Bot Fight Mode, ` +
-            `2) Go to Zero Trust → Access → Applications → Remove/disable ollama-api.ctrlchecks.ai, ` +
+            `2) Go to Zero Trust → Access → Applications → Remove/disable ${this.baseUrl}, ` +
             `3) Check Security → WAF → Custom Rules for blocking rules. ` +
             `See FIX_CLOUDFLARE_403_ERROR.md for detailed instructions.`;
           console.error(`[OLLAMA_CLIENT] ${helpfulMessage}`);
           throw new OllamaHTTPError(403, this.baseUrl, helpfulMessage);
         }
-        
+
         // FAIL IMMEDIATELY on 404 - endpoint does not exist (server misconfiguration)
         // Detect 404 even if wrapped as 500 (proxy/middleware wrapping)
         if (actualStatusCode === 500 && errorText.includes('404 Not Found')) {
@@ -550,7 +700,7 @@ export class OllamaClient {
           detectedStatusCode = 404;
           console.warn(`[OLLAMA_CLIENT] Detected configuration error (wrong endpoint) wrapped as 500 - treating as 404`);
         }
-        
+
         // Throw configuration error for 404 - do not retry
         if (detectedStatusCode === 404) {
           throw new OllamaHTTPError(
@@ -563,7 +713,7 @@ export class OllamaClient {
             `Original error: ${errorText.substring(0, 200)}`
           );
         }
-        
+
         throw new OllamaHTTPError(
           detectedStatusCode,
           this.baseUrl,
@@ -575,15 +725,20 @@ export class OllamaClient {
       const executionTime = Date.now() - startTime;
       console.log(`[OLLAMA_CLIENT] Request succeeded in ${executionTime}ms, response length: ${responseText.length}`);
       console.log(`[OLLAMA_CLIENT] Raw response preview: ${responseText.substring(0, 500)}`);
-      
+
       const data = JSON.parse(responseText);
       console.log(`[OLLAMA_CLIENT] Parsed response type: ${typeof data}, keys: ${Object.keys(data || {}).join(', ')}`);
       return data;
-      
+
     } catch (error: unknown) {
+      // CRITICAL: Always clear timeout to prevent memory leaks
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+
       const executionTime = Date.now() - startTime;
       const networkInfo = detectNetworkError(error);
-      
+
       // FAIL FAST on network errors - never retry DNS/abort/context canceled
       if (networkInfo.isNetworkError) {
         console.error(`[OLLAMA_CLIENT] Network error detected after ${executionTime}ms:`, {
@@ -595,14 +750,14 @@ export class OllamaClient {
         });
         throw new Error(`Network error (fail-fast): ${networkInfo.errorType} - ${error instanceof Error ? error.message : String(error)}`);
       }
-      
+
       // CHECK ABORT SIGNAL: If aborted, fail immediately
-      const wasAborted = abortSignal?.aborted || localController.signal.aborted || false;
+      const wasAborted = abortSignal?.aborted || localController?.signal.aborted || false;
       if (wasAborted || networkInfo.isAbortError) {
         console.error(`[OLLAMA_CLIENT] Request aborted after ${executionTime}ms: aborted=${wasAborted}, url=${url}`);
         throw new Error(`Request aborted: Previous phase timed out`);
       }
-      
+
       // NEVER retry DNS or TLS errors - fail fast
       if (error instanceof OllamaDNSError || error instanceof OllamaTLSError) {
         console.error(`[OLLAMA_CLIENT] DNS/TLS error after ${executionTime}ms - failing fast`);
@@ -624,7 +779,7 @@ export class OllamaClient {
           `Original error: ${error.message}`
         );
       }
-      
+
       // Log and throw all other errors (fail-fast)
       console.error(`[OLLAMA_CLIENT] Request failed after ${executionTime}ms:`, error instanceof Error ? error.message : String(error));
       throw error;
@@ -660,7 +815,7 @@ export class OllamaClient {
       }
 
       const data = await response.json();
-      
+
       // Native Ollama returns { models: [...] }
       return data.models?.map((m: { name: string }) => m.name) || [];
     } catch (error) {

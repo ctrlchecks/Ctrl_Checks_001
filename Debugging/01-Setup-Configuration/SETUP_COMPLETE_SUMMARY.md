@@ -20,7 +20,7 @@ All required Ollama models are available:
 - ✅ **mistral:7b-instruct** (Text model variant) - 4.4 GB
 
 ### ✅ Configuration
-- ✅ Ollama API URL configured: `https://ollama-api.ctrlchecks.ai`
+- ✅ Ollama API URL configured: `https://diego-ski-deutsche-choir.trycloudflare.com`
 - ✅ Backend processors set to use remote Ollama API
 - ✅ .env file ready (if needed)
 
@@ -45,7 +45,7 @@ python main.py
 Expected output:
 ```
 [OK] Loaded environment variables from .env file
-[INFO] OLLAMA_BASE_URL configured: https://ollama-api.ctrlchecks.ai
+[INFO] OLLAMA_BASE_URL configured: https://diego-ski-deutsche-choir.trycloudflare.com
 INFO:     Uvicorn running on http://0.0.0.0:8501
 ```
 
@@ -57,7 +57,7 @@ INFO:     Uvicorn running on http://0.0.0.0:8501
 Invoke-WebRequest -Uri "http://localhost:8501/health" -Method GET
 
 # Test Ollama API
-Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -Method GET
+Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -Method GET
 ```
 
 ### Test Models
@@ -79,7 +79,7 @@ ollama run mistral:7b "Hello, how are you?"
 
 2. **Ollama Models**: All required models are downloaded
    - Models are stored locally in Ollama's cache
-   - Remote API endpoint: `https://ollama-api.ctrlchecks.ai`
+   - Remote API endpoint: `https://diego-ski-deutsche-choir.trycloudflare.com`
 
 3. **Configuration**: 
    - Processors use remote Ollama API by default

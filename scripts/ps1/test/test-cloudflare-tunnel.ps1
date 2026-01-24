@@ -6,7 +6,7 @@ Write-Host "Testing Cloudflare Tunnel Connection..." -ForegroundColor Cyan
 Write-Host ("=" * 60) -ForegroundColor Gray
 Write-Host ""
 
-$tunnelUrl = "https://ollama-api.ctrlchecks.ai"
+$tunnelUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 $localUrl = "http://localhost:11434"
 
 # Test 1: Check if Cloudflare Tunnel process is running
@@ -91,7 +91,7 @@ catch {
     
     if ($statusCode -eq 403) {
         Write-Host "   [FAIL] HTTP 403 Forbidden - Cloudflare is blocking the request" -ForegroundColor Red
-        Write-Host "   Fix: Disable Cloudflare Access for ollama-api.ctrlchecks.ai" -ForegroundColor Yellow
+        Write-Host "   Fix: Disable Cloudflare Access for coverage-francis-distributor-sauce.trycloudflare.com" -ForegroundColor Yellow
         Write-Host "   See: FIX_CLOUDFLARE_403_ERROR.md" -ForegroundColor Yellow
     }
     elseif ($statusCode -eq 530) {
@@ -115,7 +115,7 @@ Write-Host ""
 # Test 5: Test DNS resolution
 Write-Host "Test 5: Testing DNS resolution..." -ForegroundColor Yellow
 try {
-    $dnsResult = Resolve-DnsName -Name "ollama-api.ctrlchecks.ai" -ErrorAction Stop
+    $dnsResult = Resolve-DnsName -Name "coverage-francis-distributor-sauce.trycloudflare.com" -ErrorAction Stop
     if ($dnsResult) {
         Write-Host "   [OK] DNS resolution successful" -ForegroundColor Green
         $ips = $dnsResult | Where-Object { $_.Type -eq 'A' } | Select-Object -ExpandProperty IPAddress

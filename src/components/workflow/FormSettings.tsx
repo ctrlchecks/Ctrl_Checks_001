@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useWorkflowStore } from "@/stores/workflowStore";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,16 +27,9 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
   const [isActive, setIsActive] = useState(false);
   const { nodes } = useWorkflowStore();
 
-  useEffect(() => {
-    if (workflowId && open) {
-      generateFormUrl();
-      loadWorkflowStatus();
-    }
-  }, [workflowId, open, nodes]);
-
-  const loadWorkflowStatus = async () => {
+  const loadWorkflowStatus = useCallback(async () => {
     if (!workflowId) return;
-    
+
     try {
       const { data, error } = await supabase
         .from('workflows')
@@ -49,11 +42,11 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
     } catch (error) {
       console.error('Error loading workflow status:', error);
     }
-  };
+  }, [workflowId]);
 
-  const generateFormUrl = () => {
+  const generateFormUrl = useCallback(() => {
     if (!workflowId) return;
-    
+
     setLoading(true);
     try {
       // Check if workflow has a form trigger node
@@ -71,7 +64,14 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [workflowId, nodes]);
+
+  useEffect(() => {
+    if (workflowId && open) {
+      generateFormUrl();
+      loadWorkflowStatus();
+    }
+  }, [workflowId, open, generateFormUrl, loadWorkflowStatus]);
 
   const copyToClipboard = () => {
     if (formUrl) {
@@ -96,7 +96,7 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
     try {
       const { data, error } = await supabase
         .from("workflows")
-        .update({ 
+        .update({
           status: enabled ? "active" : "draft"
         })
         .eq("id", workflowId)
@@ -109,7 +109,7 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
       if (data && data.status === (enabled ? "active" : "draft")) {
         setIsActive(enabled);
         toast.success(enabled ? "Workflow activated successfully" : "Workflow deactivated");
-        
+
         if (enabled) {
           toast.info("Form is now active and waiting for submissions");
         }
@@ -165,7 +165,7 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
                   Activate Workflow
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  {isActive 
+                  {isActive
                     ? "Workflow is active and waiting for form submissions"
                     : "Activate to start accepting form submissions"}
                 </p>
@@ -188,18 +188,18 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
                     </code>
                   </div>
                 </div>
-                <Button 
-                  variant="outline" 
-                  size="icon" 
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={copyToClipboard}
                   className="flex-shrink-0 h-10"
                   title="Copy form URL"
                 >
                   <Copy className="h-4 w-4" />
                 </Button>
-                <Button 
-                  variant="outline" 
-                  size="icon" 
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={openFormInNewTab}
                   className="flex-shrink-0 h-10"
                   title="Open form in new tab"
@@ -208,13 +208,13 @@ export default function FormSettings({ workflowId }: FormSettingsProps) {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Share this URL with users to collect form submissions. 
+                Share this URL with users to collect form submissions.
                 Submissions will automatically trigger your workflow.
               </p>
 
               <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
                 <p className="text-sm text-blue-600 dark:text-blue-400">
-                  <strong>Note:</strong> The workflow must be saved and active for the form to work. 
+                  <strong>Note:</strong> The workflow must be saved and active for the form to work.
                   Users can access this URL directly in their browser to fill out and submit the form.
                 </p>
               </div>

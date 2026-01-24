@@ -24,21 +24,10 @@ import mammoth from 'mammoth';
 // For pdfjs-dist 5.x, use the .mjs worker file
 pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
 
-// Python backend URL (reusing logic from ImageProcessing)
-// Ensure we always have a valid URL with protocol
-const getBackendUrl = () => {
-    const url = import.meta.env.VITE_PYTHON_BACKEND_URL || 'http://localhost:8501';
-    // Ensure URL has protocol
-    if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
-        return `http://${url}`;
-    }
-    return url;
-};
+import { ENDPOINTS } from '@/config/endpoints';
 
-const PYTHON_BACKEND_URL = getBackendUrl();
-const USE_DIRECT_BACKEND = import.meta.env.VITE_USE_DIRECT_BACKEND === 'true' ||
-    import.meta.env.DEV ||
-    !import.meta.env.VITE_SUPABASE_URL;
+const PYTHON_BACKEND_URL = ENDPOINTS.itemBackend;
+const USE_DIRECT_BACKEND = ENDPOINTS.useDirectBackend;
 
 interface TextProcessingResult {
     mode: 'chat' | 'summarize' | 'translate' | 'qa';
@@ -67,7 +56,7 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
 
         const fileName = file.name.toLowerCase();
         const fileExtension = fileName.substring(fileName.lastIndexOf('.'));
-        
+
         try {
             let extractedText = '';
 
@@ -117,8 +106,8 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
                 ];
 
                 const isTextFile = textExtensions.includes(fileExtension) ||
-                                  textMimeTypes.some(type => file.type.startsWith(type)) ||
-                                  file.type === '';
+                    textMimeTypes.some(type => file.type.startsWith(type)) ||
+                    file.type === '';
 
                 if (isTextFile) {
                     extractedText = await file.text();
@@ -201,9 +190,9 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
             if (USE_DIRECT_BACKEND) {
                 try {
                     // Ensure URL is properly constructed
-                    const apiUrl = `${PYTHON_BACKEND_URL}/api/agent/execute`;
+                    const apiUrl = `${PYTHON_BACKEND_URL}/process`;
                     console.log('[TextProcessing] Calling backend:', apiUrl);
-                    
+
                     const response = await fetch(apiUrl, {
                         method: 'POST',
                         headers: {
@@ -217,11 +206,11 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
                     if (!response.ok) {
                         throw new Error(`Backend error ${response.status}: ${responseText || 'Unknown error'}`);
                     }
-                    
+
                     if (!responseText) {
                         throw new Error('Backend returned empty response');
                     }
-                    
+
                     data = JSON.parse(responseText);
 
                     if (!data.success) {
@@ -230,18 +219,18 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
 
                 } catch (err: any) {
                     console.error('[TextProcessing] Direct backend error', err);
-                    
+
                     // Provide helpful error messages
                     let errorMessage = err.message || 'Failed to connect to backend';
-                    
+
                     if (err.message?.includes('Failed to fetch') || err.message?.includes('ERR_CONNECTION_REFUSED')) {
                         errorMessage = `Cannot connect to Python backend at ${PYTHON_BACKEND_URL}. ` +
-                                     `Please ensure the backend is running. ` +
-                                     `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
+                            `Please ensure the backend is running. ` +
+                            `Start it with: cd AI_Agent\\multimodal_backend && python main.py`;
                     } else if (err.message?.includes('JSON')) {
                         errorMessage = `Backend returned invalid response: ${err.message}`;
                     }
-                    
+
                     error = { message: errorMessage };
                 }
             } else {
@@ -366,34 +355,34 @@ export default function TextProcessing({ selectedTools }: TextProcessingProps = 
 
                         {/* Translate */}
                         {(!selectedTools || selectedTools.includes('translate')) && (
-                        <div className="flex flex-col gap-2">
-                            <select
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                value={targetLang}
-                                onChange={(e) => setTargetLang(e.target.value)}
-                                disabled={isProcessing}
-                            >
-                                <option value="Spanish">Spanish</option>
-                                <option value="French">French</option>
-                                <option value="German">German</option>
-                                <option value="Hindi">Hindi</option>
-                                <option value="Tamil">Tamil</option>
-                                <option value="Telugu">Telugu</option>
-                                <option value="Kannada">Kannada</option>
-                                <option value="Malayalam">Malayalam</option>
-                                <option value="Italian">Italian</option>
-                                <option value="Portuguese">Portuguese</option>
-                            </select>
-                            <Button
-                                onClick={() => processText('translate')}
-                                disabled={isProcessing || !inputText.trim()}
-                                variant="outline"
-                                className="w-full"
-                            >
-                                <Languages className="h-4 w-4 mr-2" />
-                                Translate
-                            </Button>
-                        </div>
+                            <div className="flex flex-col gap-2">
+                                <select
+                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                    value={targetLang}
+                                    onChange={(e) => setTargetLang(e.target.value)}
+                                    disabled={isProcessing}
+                                >
+                                    <option value="Spanish">Spanish</option>
+                                    <option value="French">French</option>
+                                    <option value="German">German</option>
+                                    <option value="Hindi">Hindi</option>
+                                    <option value="Tamil">Tamil</option>
+                                    <option value="Telugu">Telugu</option>
+                                    <option value="Kannada">Kannada</option>
+                                    <option value="Malayalam">Malayalam</option>
+                                    <option value="Italian">Italian</option>
+                                    <option value="Portuguese">Portuguese</option>
+                                </select>
+                                <Button
+                                    onClick={() => processText('translate')}
+                                    disabled={isProcessing || !inputText.trim()}
+                                    variant="outline"
+                                    className="w-full"
+                                >
+                                    <Languages className="h-4 w-4 mr-2" />
+                                    Translate
+                                </Button>
+                            </div>
                         )}
 
                         {/* QA */}

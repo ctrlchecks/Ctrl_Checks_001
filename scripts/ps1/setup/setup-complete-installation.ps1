@@ -137,7 +137,7 @@ if (-not (Test-Path $envPath)) {
     Write-Host "   Creating .env file..." -ForegroundColor Cyan
     @"
 # Ollama API Configuration
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 
 # Optional: Hugging Face Token (for private models)
 # HUGGING_FACE_TOKEN=your_token_here

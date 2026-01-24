@@ -10,7 +10,7 @@ if ($ollamaUrl) {
     Write-Host "✅ OLLAMA_BASE_URL environment variable:" -ForegroundColor Green
     Write-Host "   $ollamaUrl" -ForegroundColor White
 } else {
-    Write-Host "⚠️  OLLAMA_BASE_URL not set (will use default: https://ollama-api.ctrlchecks.ai)" -ForegroundColor Yellow
+    Write-Host "⚠️  OLLAMA_BASE_URL not set (will use default: https://diego-ski-deutsche-choir.trycloudflare.com)" -ForegroundColor Yellow
 }
 
 Write-Host ""
@@ -31,10 +31,10 @@ Write-Host ""
 # Test remote Ollama API
 Write-Host "Testing Remote Ollama API..." -ForegroundColor Yellow
 try {
-    $testUrl = "https://ollama-api.ctrlchecks.ai/api/tags"
+    $testUrl = "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags"
     $response = Invoke-WebRequest -Uri $testUrl -Method GET -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     Write-Host "✅ Remote Ollama API is accessible" -ForegroundColor Green
-    Write-Host "   URL: https://ollama-api.ctrlchecks.ai" -ForegroundColor White
+    Write-Host "   URL: https://diego-ski-deutsche-choir.trycloudflare.com" -ForegroundColor White
     Write-Host "   Status: $($response.StatusCode)" -ForegroundColor Gray
 } catch {
     Write-Host "❌ Cannot connect to remote Ollama API" -ForegroundColor Red
@@ -42,7 +42,7 @@ try {
     Write-Host ""
     Write-Host "💡 Check:" -ForegroundColor Yellow
     Write-Host "   - Is the remote API running?" -ForegroundColor White
-    Write-Host "   - Is the URL correct: https://ollama-api.ctrlchecks.ai" -ForegroundColor White
+    Write-Host "   - Is the URL correct: https://diego-ski-deutsche-choir.trycloudflare.com" -ForegroundColor White
     Write-Host "   - Check network connectivity" -ForegroundColor White
 }
 
@@ -54,10 +54,10 @@ Write-Host ""
 Write-Host "When you start the backend, look for these log lines:" -ForegroundColor White
 Write-Host ""
 Write-Host "✅ CORRECT (Using Remote):" -ForegroundColor Green
-Write-Host "   OLLAMA_BASE_URL configured: https://ollama-api.ctrlchecks.ai" -ForegroundColor Gray
-Write-Host "   TextProcessor initialized with Ollama at https://ollama-api.ctrlchecks.ai" -ForegroundColor Gray
+Write-Host "   OLLAMA_BASE_URL configured: https://diego-ski-deutsche-choir.trycloudflare.com" -ForegroundColor Gray
+Write-Host "   TextProcessor initialized with Ollama at https://diego-ski-deutsche-choir.trycloudflare.com" -ForegroundColor Gray
 Write-Host "   Skipping local FastAPI backend check - using remote Ollama API" -ForegroundColor Gray
-Write-Host "   Calling Ollama API at: https://ollama-api.ctrlchecks.ai/api/chat" -ForegroundColor Gray
+Write-Host "   Calling Ollama API at: https://diego-ski-deutsche-choir.trycloudflare.com/api/chat" -ForegroundColor Gray
 Write-Host ""
 Write-Host "❌ WRONG (Using Local):" -ForegroundColor Red
 Write-Host "   Using FastAPI backend at http://localhost:8000" -ForegroundColor Gray

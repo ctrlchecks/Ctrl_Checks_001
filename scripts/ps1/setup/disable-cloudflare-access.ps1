@@ -1,4 +1,4 @@
-# Disable Cloudflare Access for ollama-api.ctrlchecks.ai using Cloudflare API
+# Disable Cloudflare Access for coverage-francis-distributor-sauce.trycloudflare.com using Cloudflare API
 # This script removes Access protection so the API is publicly accessible
 
 param(
@@ -7,7 +7,7 @@ param(
     [string]$Email = "",
     [string]$ZoneId = "e855c58329f079afc2e5c8ba8bfd975b",
     [string]$AccountId = "201625088e5bc6142832014d02731ada",
-    [string]$Hostname = "ollama-api.ctrlchecks.ai"
+    [string]$Hostname = "coverage-francis-distributor-sauce.trycloudflare.com"
 )
 
 Write-Host ""

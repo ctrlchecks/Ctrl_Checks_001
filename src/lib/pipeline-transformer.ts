@@ -5,7 +5,7 @@
  */
 
 import { PipelineStep, StepStatus } from '@/components/multimodal/PipelineBuilderView';
-import { TOOLS_REGISTRY, getCapabilityByTask } from './tools-registry';
+import { PROCESSORS_REGISTRY, getToolByTask } from './tools-registry';
 
 /**
  * Transform backend pipeline steps to frontend PipelineStep format
@@ -32,16 +32,14 @@ export function transformPipelineSteps(
     let modelProvider: string | undefined;
 
     // For transformation steps, try to match with tools
-    if (backendStep.type === 'transformation') {
-      // Try to infer task from description
-      const description = backendStep.description?.toLowerCase() || '';
-      const capability = getCapabilityByTask(description);
+    if (backendStep.type === 'transformation' && backendStep.task) {
+      const toolInfo = getToolByTask(backendStep.task);
       
-      if (capability) {
-        toolId = capability.tool.id;
-        toolName = capability.tool.name;
-        task = capability.capability.task;
-        modelName = backendStep.model?.name || capability.capability.model;
+      if (toolInfo) {
+        toolId = toolInfo.tool.id;
+        toolName = toolInfo.tool.name;
+        task = toolInfo.tool.task;
+        modelName = backendStep.model?.name;
         modelProvider = backendStep.model?.provider || 'huggingface';
       } else if (backendStep.model) {
         modelName = backendStep.model.name;
@@ -86,15 +84,15 @@ export function enhanceIntent(intent: any, selectedModels: any[]): any {
     intent.processing_steps.forEach((step: string) => {
       const stepLower = step.toLowerCase();
       
-      // Try to match with tool capabilities
-      TOOLS_REGISTRY.forEach(tool => {
-        tool.capabilities.forEach(cap => {
-          if (stepLower.includes(cap.task.toLowerCase()) || cap.task.toLowerCase().includes(stepLower)) {
-            if (!requiredTools.find(t => t.id === tool.id && t.task === cap.task)) {
+      // Try to match with processor tools
+      PROCESSORS_REGISTRY.forEach(processor => {
+        processor.tools.forEach(tool => {
+          if (stepLower.includes(tool.task.toLowerCase()) || tool.task.toLowerCase().includes(stepLower)) {
+            if (!requiredTools.find(t => t.id === tool.id && t.task === tool.task)) {
               requiredTools.push({
                 id: tool.id,
                 name: tool.name,
-                task: cap.task,
+                task: tool.task,
               });
             }
           }

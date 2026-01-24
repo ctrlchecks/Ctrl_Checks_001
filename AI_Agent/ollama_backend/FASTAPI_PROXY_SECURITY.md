@@ -55,7 +55,7 @@ Ollama (localhost:11434) ← Internal only, never exposed
 ```yaml
 ingress:
   # ONLY FastAPI backend is exposed
-  - hostname: ollama-api.ctrlchecks.ai
+  - hostname: coverage-francis-distributor-sauce.trycloudflare.com
     service: http://localhost:8000  # FastAPI, NOT Ollama
   
   # Ollama (port 11434) is NOT in this config
@@ -72,7 +72,7 @@ ingress:
 
 **Usage:**
 ```bash
-curl https://ollama-api.ctrlchecks.ai/models
+curl https://diego-ski-deutsche-choir.trycloudflare.com/models
 ```
 
 **Response:** List of available Ollama models
@@ -84,7 +84,7 @@ curl https://ollama-api.ctrlchecks.ai/models
 
 **Usage:**
 ```bash
-curl -X POST https://ollama-api.ctrlchecks.ai/chat \
+curl -X POST https://diego-ski-deutsche-choir.trycloudflare.com/chat \
   -H "Content-Type: application/json" \
   -d '{
     "model": "mistral:7b",
@@ -111,7 +111,7 @@ curl -X POST https://ollama-api.ctrlchecks.ai/chat \
 
 **Usage:**
 ```bash
-curl -X POST https://ollama-api.ctrlchecks.ai/api/generate \
+curl -X POST https://diego-ski-deutsche-choir.trycloudflare.com/api/generate \
   -H "Content-Type: application/json" \
   -d '{
     "model": "mistral:7b",
@@ -133,7 +133,7 @@ export OLLAMA_API_KEY="your-secret-key"
 
 **Usage:**
 ```bash
-curl -X POST https://ollama-api.ctrlchecks.ai/chat \
+curl -X POST https://diego-ski-deutsche-choir.trycloudflare.com/chat \
   -H "Authorization: Bearer your-secret-key" \
   -H "Content-Type: application/json" \
   -d '{...}'
@@ -176,16 +176,16 @@ curl -X POST https://ollama-api.ctrlchecks.ai/chat \
 ### ❌ Direct Ollama Endpoints
 
 These are **NEVER** exposed via Cloudflare:
-- `https://ollama-api.ctrlchecks.ai/api/tags` → **403 Forbidden** (expected!)
+- `https://diego-ski-deutsche-choir.trycloudflare.com/api/tags` → **403 Forbidden** (expected!)
 - Direct Ollama API calls → **Blocked**
 
 ### ✅ Only FastAPI Endpoints
 
 These are exposed:
-- `https://ollama-api.ctrlchecks.ai/models` → ✅ Works
-- `https://ollama-api.ctrlchecks.ai/chat` → ✅ Works
-- `https://ollama-api.ctrlchecks.ai/api/chat` → ✅ Works
-- `https://ollama-api.ctrlchecks.ai/api/generate` → ✅ Works
+- `https://diego-ski-deutsche-choir.trycloudflare.com/models` → ✅ Works
+- `https://diego-ski-deutsche-choir.trycloudflare.com/chat` → ✅ Works
+- `https://diego-ski-deutsche-choir.trycloudflare.com/api/chat` → ✅ Works
+- `https://diego-ski-deutsche-choir.trycloudflare.com/api/generate` → ✅ Works
 
 ---
 
@@ -195,7 +195,7 @@ These are exposed:
 
 **TypeScript/JavaScript:**
 ```typescript
-const response = await fetch('https://ollama-api.ctrlchecks.ai/chat', {
+const response = await fetch('https://diego-ski-deutsche-choir.trycloudflare.com/chat', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -218,7 +218,7 @@ import httpx
 
 async with httpx.AsyncClient() as client:
     response = await client.post(
-        'https://ollama-api.ctrlchecks.ai/chat',
+        'https://diego-ski-deutsche-choir.trycloudflare.com/chat',
         json={
             'model': 'mistral:7b',
             'messages': [{'role': 'user', 'content': 'Hello!'}],
@@ -232,7 +232,7 @@ async with httpx.AsyncClient() as client:
 
 **cURL:**
 ```bash
-curl -X POST https://ollama-api.ctrlchecks.ai/chat \
+curl -X POST https://diego-ski-deutsche-choir.trycloudflare.com/chat \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -d '{
@@ -250,7 +250,7 @@ curl -X POST https://ollama-api.ctrlchecks.ai/chat \
 
 ```typescript
 // ❌ OLD - Direct Ollama (blocked by Cloudflare)
-const response = await fetch('https://ollama-api.ctrlchecks.ai/api/chat', {
+const response = await fetch('https://diego-ski-deutsche-choir.trycloudflare.com/api/chat', {
   method: 'POST',
   body: JSON.stringify({
     model: 'mistral:7b',
@@ -263,7 +263,7 @@ const response = await fetch('https://ollama-api.ctrlchecks.ai/api/chat', {
 
 ```typescript
 // ✅ NEW - FastAPI Proxy
-const response = await fetch('https://ollama-api.ctrlchecks.ai/chat', {
+const response = await fetch('https://diego-ski-deutsche-choir.trycloudflare.com/chat', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -314,14 +314,14 @@ OLLAMA_API_KEY="your-secret-key"  # Optional, for authentication
 OLLAMA_LOCAL_URL="http://localhost:11434"  # Internal only
 
 # Clients (Edge Functions, Frontend, etc.)
-OLLAMA_BASE_URL="https://ollama-api.ctrlchecks.ai"  # Use FastAPI proxy
+OLLAMA_BASE_URL="https://diego-ski-deutsche-choir.trycloudflare.com"  # Use FastAPI proxy
 ```
 
 ### Cloudflare Tunnel Config
 
 ```yaml
 ingress:
-  - hostname: ollama-api.ctrlchecks.ai
+  - hostname: coverage-francis-distributor-sauce.trycloudflare.com
     service: http://localhost:8000  # FastAPI only, NOT Ollama
 ```
 

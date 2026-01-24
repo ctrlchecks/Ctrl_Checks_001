@@ -4,7 +4,7 @@
 Write-Host "🔧 Fixing 403 Error on Remote Ollama Endpoint" -ForegroundColor Cyan
 Write-Host ""
 
-$remoteUrl = "https://ollama-api.ctrlchecks.ai"
+$remoteUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 
 # Step 1: Check if tunnel is running
 Write-Host "1️⃣  Checking Cloudflare Tunnel..." -ForegroundColor Yellow
@@ -59,7 +59,7 @@ Write-Host "   Option 1: Disable Cloudflare Access (Recommended)" -ForegroundCol
 Write-Host "   1. Go to: https://dash.cloudflare.com" -ForegroundColor Gray
 Write-Host "   2. Select your domain (ctrlchecks.ai)" -ForegroundColor Gray
 Write-Host "   3. Go to: Zero Trust → Access → Applications" -ForegroundColor Gray
-Write-Host "   4. Find application for: ollama-api.ctrlchecks.ai" -ForegroundColor Gray
+Write-Host "   4. Find application for: coverage-francis-distributor-sauce.trycloudflare.com" -ForegroundColor Gray
 Write-Host "   5. Delete or disable it" -ForegroundColor Gray
 Write-Host ""
 Write-Host "   Option 2: Use PowerShell script" -ForegroundColor Cyan
@@ -67,7 +67,7 @@ Write-Host "   .\scripts\ps1\setup\disable-cloudflare-access.ps1" -ForegroundCol
 Write-Host ""
 Write-Host "   Option 3: Check WAF Rules" -ForegroundColor Cyan
 Write-Host "   1. Go to: Security → WAF → Custom Rules" -ForegroundColor Gray
-Write-Host "   2. Look for rules blocking ollama-api.ctrlchecks.ai" -ForegroundColor Gray
+Write-Host "   2. Look for rules blocking coverage-francis-distributor-sauce.trycloudflare.com" -ForegroundColor Gray
 Write-Host "   3. Disable or modify them" -ForegroundColor Gray
 Write-Host ""
    Write-Host "   After fixing, test again:" -ForegroundColor Yellow

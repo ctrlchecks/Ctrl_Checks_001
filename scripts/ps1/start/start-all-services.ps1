@@ -35,7 +35,7 @@ Write-Host "2️⃣  Starting Python Backend..." -ForegroundColor Yellow
 # Set OLLAMA_BASE_URL if not already set
 $ollamaUrl = $env:OLLAMA_BASE_URL
 if (-not $ollamaUrl) {
-    $ollamaUrl = "https://ollama-api.ctrlchecks.ai"
+    $ollamaUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
     Write-Host "   ℹ️  Using default OLLAMA_BASE_URL: $ollamaUrl" -ForegroundColor Cyan
 } else {
     Write-Host "   ℹ️  Using OLLAMA_BASE_URL from environment: $ollamaUrl" -ForegroundColor Cyan

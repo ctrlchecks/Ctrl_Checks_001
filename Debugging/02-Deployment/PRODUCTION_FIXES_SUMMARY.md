@@ -95,7 +95,7 @@ if (!serverUrl) throw new Error('Ollama serverUrl is required...');
 **Key Changes:**
 ```typescript
 // BEFORE: Default URL
-const ollamaBaseUrl = Deno.env.get('OLLAMA_BASE_URL') || 'https://ollama-api.ctrlchecks.ai';
+const ollamaBaseUrl = Deno.env.get('OLLAMA_BASE_URL') || 'https://diego-ski-deutsche-choir.trycloudflare.com';
 
 // AFTER: Required, validated
 const ollamaBaseUrl = Deno.env.get('OLLAMA_BASE_URL') || requestBody.config?.ollamaBaseUrl;
@@ -118,7 +118,7 @@ if (!ollamaBaseUrl) {
 **Set in Supabase Dashboard → Edge Functions → Secrets:**
 
 ```bash
-OLLAMA_BASE_URL=https://ollama-api.ctrlchecks.ai
+OLLAMA_BASE_URL=https://diego-ski-deutsche-choir.trycloudflare.com
 OLLAMA_API_KEY=your-api-key-here  # Optional
 GEMINI_API_KEY=your-gemini-key    # Required for fallback
 ```
@@ -127,17 +127,17 @@ GEMINI_API_KEY=your-gemini-key    # Required for fallback
 
 1. **DNS Resolution:**
    ```bash
-   dig ollama-api.ctrlchecks.ai
+   dig coverage-francis-distributor-sauce.trycloudflare.com
    ```
 
 2. **Health Check:**
    ```bash
-   curl https://ollama-api.ctrlchecks.ai/health
+   curl https://diego-ski-deutsche-choir.trycloudflare.com/health
    ```
 
 3. **Models Endpoint:**
    ```bash
-   curl -H "X-API-Key: your-key" https://ollama-api.ctrlchecks.ai/models
+   curl -H "X-API-Key: your-key" https://diego-ski-deutsche-choir.trycloudflare.com/models
    ```
 
 ## Why This Is Permanent
@@ -188,7 +188,7 @@ When Ollama is unavailable:
 Test from Edge Function:
 
 ```typescript
-const client = new OllamaClient('https://ollama-api.ctrlchecks.ai');
+const client = new OllamaClient('https://diego-ski-deutsche-choir.trycloudflare.com');
 await client.healthCheck(); // Should pass
 const models = await client.listModels(); // Should return models
 ```

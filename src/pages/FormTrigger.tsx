@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2 } from 'lucide-react';
@@ -32,17 +32,7 @@ export default function FormTrigger() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
-  useEffect(() => {
-    if (!workflowId || !nodeId) {
-      setError('Invalid form URL');
-      setLoading(false);
-      return;
-    }
-
-    loadFormConfig();
-  }, [workflowId, nodeId]);
-
-  const loadFormConfig = async () => {
+  const loadFormConfig = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -74,7 +64,7 @@ export default function FormTrigger() {
       }
 
       const config = formNode.data?.config || formNode.config || {};
-      
+
       // Parse fields
       let fields: FormField[] = [];
       if (Array.isArray(config.fields)) {
@@ -102,7 +92,17 @@ export default function FormTrigger() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [workflowId, nodeId]);
+
+  useEffect(() => {
+    if (!workflowId || !nodeId) {
+      setError('Invalid form URL');
+      setLoading(false);
+      return;
+    }
+
+    loadFormConfig();
+  }, [workflowId, nodeId, loadFormConfig]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -114,7 +114,7 @@ export default function FormTrigger() {
     try {
       const formData = new FormData(e.currentTarget);
       const data: Record<string, any> = {};
-      
+
       // Collect form data
       for (const [key, value] of formData.entries()) {
         data[key] = value;
@@ -125,8 +125,8 @@ export default function FormTrigger() {
 
       // Submit to Edge Function
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-      
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
       const response = await fetch(
         `${supabaseUrl}/functions/v1/form-trigger/${workflowId}/${nodeId}/submit`,
         {
@@ -149,10 +149,10 @@ export default function FormTrigger() {
 
       // Parse success response
       const result = await response.json();
-      
+
       // Success
       setSubmitSuccess(true);
-      
+
       // Handle redirect if configured
       if (result.redirect || formConfig.redirectUrl) {
         setTimeout(() => {

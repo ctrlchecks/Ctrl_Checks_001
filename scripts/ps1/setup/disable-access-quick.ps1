@@ -7,7 +7,7 @@ param(
 
 $ApiKey = "c9d747f81f6f34dd0eca4d118860aad1e5eb0"
 $AccountId = "201625088e5bc6142832014d02731ada"
-$Hostname = "ollama-api.ctrlchecks.ai"
+$Hostname = "coverage-francis-distributor-sauce.trycloudflare.com"
 
 Write-Host ""
 Write-Host "Disabling Cloudflare Access for $Hostname..." -ForegroundColor Cyan

@@ -24,14 +24,14 @@ interface WorkflowHeaderProps {
   onRun: () => void;
   isSaving?: boolean;
   isRunning?: boolean;
-  onImport?: () => void;
+  onImport?: (data: any) => void;
 }
 
-export default function WorkflowHeader({ 
-  onSave, 
-  onRun, 
-  isSaving, 
-  isRunning, 
+export default function WorkflowHeader({
+  onSave,
+  onRun,
+  isSaving,
+  isRunning,
   onImport
 }: WorkflowHeaderProps) {
   const navigate = useNavigate();
@@ -75,7 +75,7 @@ export default function WorkflowHeader({
       }
     };
     reader.readAsText(file);
-    
+
     // Reset file input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -115,11 +115,13 @@ export default function WorkflowHeader({
       // If workflow is saved, fetch additional metadata from database
       if (workflowId) {
         try {
-          const { data: workflowData, error } = await supabase
+          const { data, error } = await supabase
             .from('workflows')
             .select('description, viewport, cron_expression, workflow_type, agent_config, memory_config')
             .eq('id', workflowId)
             .single();
+
+          const workflowData = data as any;
 
           if (!error && workflowData) {
             // Add shareable metadata (exclude user-specific data)
@@ -228,10 +230,10 @@ export default function WorkflowHeader({
           {isSaving ? 'Saving...' : 'Save'}
         </Button>
 
-        <Button 
-          size="sm" 
-          className="gradient-primary text-primary-foreground" 
-          onClick={onRun} 
+        <Button
+          size="sm"
+          className="gradient-primary text-primary-foreground"
+          onClick={onRun}
           disabled={isRunning || isScheduleActive}
           title={isScheduleActive ? 'Manual Run is disabled when schedule is active' : undefined}
         >

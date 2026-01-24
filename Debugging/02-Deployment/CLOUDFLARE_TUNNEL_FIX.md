@@ -4,13 +4,13 @@
 ```
 Error 1033 Ray ID: 9bf3a5746f97ff82
 Cloudflare Tunnel error
-The host (ollama-api.ctrlchecks.ai) is configured as an Cloudflare Tunnel, 
+The host (coverage-francis-distributor-sauce.trycloudflare.com) is configured as an Cloudflare Tunnel, 
 and Cloudflare is currently unable to resolve it.
 ```
 
 ## 🔍 What This Means
 
-The Cloudflare Tunnel is **not running** on your machine. The tunnel needs to be active to connect `https://ollama-api.ctrlchecks.ai` to your local Ollama backend.
+The Cloudflare Tunnel is **not running** on your machine. The tunnel needs to be active to connect `https://diego-ski-deutsche-choir.trycloudflare.com` to your local Ollama backend.
 
 ---
 
@@ -120,10 +120,10 @@ Open **a third PowerShell window** and run:
 
 ```powershell
 # Test remote API health
-Invoke-RestMethod -Uri "https://ollama-api.ctrlchecks.ai/health" -Method GET
+Invoke-RestMethod -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/health" -Method GET
 
 # List models via remote API
-Invoke-RestMethod -Uri "https://ollama-api.ctrlchecks.ai/models" -Method GET
+Invoke-RestMethod -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/models" -Method GET
 ```
 
 **Expected Output - Health Check:**
@@ -217,7 +217,7 @@ ERR Failed to initialize DNS local resolver error="lookup region1.v2.argotunnel.
 1. You see "Registered tunnel connection" messages
 2. The remote API endpoints respond correctly:
    ```powershell
-   Invoke-RestMethod -Uri "https://ollama-api.ctrlchecks.ai/health" -Method GET
+   Invoke-RestMethod -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/health" -Method GET
    ```
 
 If the API works, the tunnel is functioning correctly despite this warning.
@@ -237,7 +237,7 @@ Both services need to run continuously.
 
 ## 📊 Service Checklist
 
-Before accessing `https://ollama-api.ctrlchecks.ai`, verify:
+Before accessing `https://diego-ski-deutsche-choir.trycloudflare.com`, verify:
 
 - [ ] ✅ Ollama Backend is running on `http://localhost:8000`
 - [ ] ✅ Cloudflare Tunnel is running and connected
@@ -252,7 +252,7 @@ Before accessing `https://ollama-api.ctrlchecks.ai`, verify:
 **To fix Error 1033, you need TWO services running:**
 
 1. **Ollama Backend** (Port 8000) - Serves the API
-2. **Cloudflare Tunnel** - Connects local:8000 → https://ollama-api.ctrlchecks.ai
+2. **Cloudflare Tunnel** - Connects local:8000 → https://diego-ski-deutsche-choir.trycloudflare.com
 
 **Both must run simultaneously!**
 
@@ -274,8 +274,8 @@ uvicorn src.api.endpoints:app --host 0.0.0.0 --port 8000 --reload
 .\scripts\ps1\start\start-cloudflare-tunnel.ps1
 
 # Test remote API health
-Invoke-RestMethod -Uri "https://ollama-api.ctrlchecks.ai/health" -Method GET
+Invoke-RestMethod -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/health" -Method GET
 
 # List models via remote API
-Invoke-RestMethod -Uri "https://ollama-api.ctrlchecks.ai/models" -Method GET
+Invoke-RestMethod -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/models" -Method GET
 ```

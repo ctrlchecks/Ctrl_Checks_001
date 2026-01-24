@@ -27,7 +27,7 @@ export default function GoogleConnectionStatus() {
 
     try {
       const { data, error } = await supabase
-        .from('google_oauth_tokens')
+        .from('google_oauth_tokens' as any)
         .select('id, expires_at')
         .eq('user_id', user.id)
         .single();
@@ -36,7 +36,8 @@ export default function GoogleConnectionStatus() {
         setIsAuthenticated(false);
       } else {
         // Check if token is expired
-        const expiresAt = data.expires_at ? new Date(data.expires_at) : null;
+        const tokenData = data as unknown as { id: string; expires_at?: string | null };
+        const expiresAt = tokenData.expires_at ? new Date(tokenData.expires_at) : null;
         const now = new Date();
         setIsAuthenticated(expiresAt ? expiresAt > now : true);
       }
@@ -116,7 +117,7 @@ export default function GoogleConnectionStatus() {
 
     try {
       const { error } = await supabase
-        .from('google_oauth_tokens')
+        .from('google_oauth_tokens' as any)
         .delete()
         .eq('user_id', user.id);
 

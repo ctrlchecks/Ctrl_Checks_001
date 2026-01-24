@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Clock, Calendar, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,22 +87,7 @@ export default function ScheduleSettings({ workflowId, onScheduleChange }: Sched
   const [isActive, setIsActive] = useState(false);
   const { toast } = useToast();
 
-  useEffect(() => {
-    if (workflowId && workflowId !== 'new' && isOpen) {
-      loadSchedule();
-    }
-  }, [workflowId, isOpen]);
-
-  // Check if workflow is scheduled on mount and notify parent
-  useEffect(() => {
-    if (workflowId && workflowId !== 'new') {
-      const active = workflowScheduler.isScheduled(workflowId);
-      setIsActive(active);
-      onScheduleChange?.(active);
-    }
-  }, [workflowId, onScheduleChange]);
-
-  const loadSchedule = async () => {
+  const loadSchedule = useCallback(async () => {
     if (!workflowId || workflowId === 'new') return;
 
     const { data, error } = await supabase
@@ -135,7 +120,13 @@ export default function ScheduleSettings({ workflowId, onScheduleChange }: Sched
       setIsActive(false);
       onScheduleChange?.(false);
     }
-  };
+  }, [workflowId, onScheduleChange]);
+
+  useEffect(() => {
+    if (workflowId && workflowId !== 'new' && isOpen) {
+      loadSchedule();
+    }
+  }, [workflowId, isOpen, loadSchedule]);
 
   const handleSave = async () => {
     if (!workflowId || workflowId === 'new') {
@@ -160,7 +151,7 @@ export default function ScheduleSettings({ workflowId, onScheduleChange }: Sched
     setLoading(true);
 
     const cronExpression = enabled ? intervalToCron(intervalValue, intervalUnit) : null;
-    
+
     // Debug logging
     console.log(`[ScheduleSettings] Saving schedule for workflow ${workflowId}:`, {
       enabled,
@@ -194,7 +185,7 @@ export default function ScheduleSettings({ workflowId, onScheduleChange }: Sched
       .select('cron_expression')
       .eq('id', workflowId)
       .single();
-    
+
     console.log(`[ScheduleSettings] Verified saved cron_expression: ${verifyData?.cron_expression}`);
     console.log(`[ScheduleSettings] Expected cron_expression: ${cronExpression}`);
 
@@ -227,15 +218,15 @@ export default function ScheduleSettings({ workflowId, onScheduleChange }: Sched
     if (cronExpression && workflowId) {
       // Ensure we use the verified cron expression from database (or fallback to what we saved)
       const cronToUse = verifyData?.cron_expression || cronExpression;
-      
+
       console.log(`[ScheduleSettings] Starting scheduler with cron: ${cronToUse} (${intervalValue} ${intervalUnit})`);
-      
+
       // Stop any existing scheduler first (extra safety)
       workflowScheduler.stop(workflowId);
-      
+
       // Small delay to ensure cleanup completes
       await new Promise(resolve => setTimeout(resolve, 100));
-      
+
       // Start the new scheduler
       workflowScheduler.start(workflowId, cronToUse);
       setIsActive(true);

@@ -81,7 +81,7 @@ Start-Sleep -Seconds 30
 Write-Host ""
 Write-Host "Step 3: Testing endpoint..." -ForegroundColor Yellow
 try {
-    $testResponse = Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $testResponse = Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     if ($testResponse.StatusCode -eq 200) {
         Write-Host "   [OK] Endpoint is now accessible!" -ForegroundColor Green
         Write-Host "   Status: $($testResponse.StatusCode)" -ForegroundColor Gray
@@ -124,7 +124,7 @@ Write-Host "[OK] Security Level set to 'essentially_off'" -ForegroundColor Green
 Write-Host "[OK] API should now be accessible" -ForegroundColor Green
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Yellow
-Write-Host "  1. Test: curl https://ollama-api.ctrlchecks.ai/api/tags" -ForegroundColor White
+Write-Host "  1. Test: curl https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -ForegroundColor White
 Write-Host "  2. Run: .\scripts\ps1\test\test-cloudflare-tunnel.ps1" -ForegroundColor White
 Write-Host ""
 Write-Host "Note: If you still get 403, check Bot Fight Mode in Security settings." -ForegroundColor Gray

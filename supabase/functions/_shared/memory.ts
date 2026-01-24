@@ -1,7 +1,7 @@
 // Hybrid Memory Service for CtrlChecks AI
 // Combines Redis (short-term, fast) + PostgreSQL (long-term, semantic search)
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { getRedisClient, isRedisAvailable } from "./redis-client.ts";
 
 export interface MemoryMessage {

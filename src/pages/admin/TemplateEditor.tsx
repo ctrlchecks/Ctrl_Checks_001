@@ -46,15 +46,7 @@ export default function TemplateEditor() {
   }, [user, authLoading, navigate]);
 
   // Load template
-  useEffect(() => {
-    if (id && user) {
-      loadTemplate(id);
-    } else if (!id) {
-      resetWorkflow();
-    }
-  }, [id, user]);
-
-  const loadTemplate = async (templateId: string) => {
+  const loadTemplate = useCallback(async (templateId: string) => {
     try {
       const { data, error } = await supabase
         .from('templates')
@@ -79,7 +71,16 @@ export default function TemplateEditor() {
         variant: 'destructive',
       });
     }
-  };
+  }, [setNodes, setEdges, setWorkflowName, setIsDirty, toast]);
+
+  // Load template
+  useEffect(() => {
+    if (id && user) {
+      loadTemplate(id);
+    } else if (!id) {
+      resetWorkflow();
+    }
+  }, [id, user, loadTemplate, resetWorkflow]);
 
   const handleSave = useCallback(async () => {
     if (!user || !templateData) return;
@@ -106,7 +107,7 @@ export default function TemplateEditor() {
     } finally {
       setIsSaving(false);
     }
-  }, [nodes, edges, user, templateData, setIsDirty]);
+  }, [nodes, edges, user, templateData, setIsDirty, toast]);
 
   const onDragStart = useCallback((event: React.DragEvent, nodeType: NodeTypeDefinition) => {
     event.dataTransfer.setData('application/reactflow', JSON.stringify(nodeType));
@@ -153,7 +154,7 @@ export default function TemplateEditor() {
           <PropertiesPanel />
         </div>
       </div>
-      <ExecutionConsole expanded={consoleExpanded} onToggle={() => setConsoleExpanded(!consoleExpanded)} />
+      <ExecutionConsole isExpanded={consoleExpanded} onToggle={() => setConsoleExpanded(!consoleExpanded)} />
     </div>
   );
 }

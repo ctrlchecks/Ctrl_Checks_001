@@ -4,7 +4,7 @@
 Write-Host "=== Testing Model API Responses ===" -ForegroundColor Cyan
 Write-Host ""
 
-$ollamaUrl = "https://ollama-api.ctrlchecks.ai"
+$ollamaUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 
 # Test 1: Health Check
 Write-Host "1. Testing Health Endpoint..." -ForegroundColor Yellow

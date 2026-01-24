@@ -1,5 +1,5 @@
 # Setup Project for Remote URL Testing
-# Configures all services to use https://ollama-api.ctrlchecks.ai
+# Configures all services to use https://diego-ski-deutsche-choir.trycloudflare.com
 
 Write-Host "🌐 Setting Up Project for Remote URL Testing" -ForegroundColor Cyan
 Write-Host "=============================================" -ForegroundColor Cyan
@@ -119,7 +119,7 @@ if ($tunnelProcess) {
 # Test remote endpoint
 Write-Host "   🔍 Testing remote endpoint..." -ForegroundColor Cyan
 try {
-    $response = Invoke-WebRequest -Uri "https://ollama-api.ctrlchecks.ai/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    $response = Invoke-WebRequest -Uri "https://diego-ski-deutsche-choir.trycloudflare.com/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     Write-Host "   ✅ Remote endpoint is accessible" -ForegroundColor Green
 } catch {
     if ($_.Exception.Response.StatusCode -eq 530) {
@@ -137,7 +137,7 @@ Write-Host ""
 Write-Host "4️⃣  Configuring Services for Remote URL..." -ForegroundColor Yellow
 Write-Host ""
 
-$remoteUrl = "https://ollama-api.ctrlchecks.ai"
+$remoteUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 
 # Multimodal Backend .env
 $multimodalEnvPath = Join-Path $projectRoot "AI_Agent\multimodal_backend\.env"

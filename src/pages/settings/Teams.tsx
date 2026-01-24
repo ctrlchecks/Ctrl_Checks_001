@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export default function TeamsSettings() {
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
-  
+
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [newTeamName, setNewTeamName] = useState("");
@@ -66,19 +66,7 @@ export default function TeamsSettings() {
   const [creating, setCreating] = useState(false);
   const [inviting, setInviting] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      loadTeams();
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (selectedTeam) {
-      loadMembers(selectedTeam.id);
-    }
-  }, [selectedTeam]);
-
-  const loadTeams = async () => {
+  const loadTeams = useCallback(async () => {
     try {
       const { data: memberData, error: memberError } = await supabase
         .from("team_members")
@@ -106,19 +94,17 @@ export default function TeamsSettings() {
     } catch (error) {
       console.error("Error loading teams:", error);
       toast.error("Failed to load teams");
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [user, selectedTeam]);
 
-  const loadMembers = async (teamId: string) => {
+  const loadMembers = useCallback(async (teamId: string) => {
     setLoadingMembers(true);
     try {
       const { data: membersData, error: membersError } = await supabase
         .from("team_members")
         .select("*")
         .eq("team_id", teamId);
-      
+
       if (membersError) throw membersError;
 
       // Load profiles separately
@@ -139,7 +125,19 @@ export default function TeamsSettings() {
     } finally {
       setLoadingMembers(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadTeams();
+    }
+  }, [user, loadTeams]);
+
+  useEffect(() => {
+    if (selectedTeam) {
+      loadMembers(selectedTeam.id);
+    }
+  }, [selectedTeam, loadMembers]);
 
   const handleCreateTeam = async () => {
     if (!newTeamName.trim()) {
@@ -308,11 +306,10 @@ export default function TeamsSettings() {
                 <button
                   key={team.id}
                   onClick={() => setSelectedTeam(team)}
-                  className={`w-full text-left p-3 rounded-lg border transition-colors ${
-                    selectedTeam?.id === team.id
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:bg-muted/50"
-                  }`}
+                  className={`w-full text-left p-3 rounded-lg border transition-colors ${selectedTeam?.id === team.id
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:bg-muted/50"
+                    }`}
                 >
                   <p className="font-medium">{team.name}</p>
                   {team.description && (

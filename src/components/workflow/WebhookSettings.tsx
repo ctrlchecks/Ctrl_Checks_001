@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useWorkflowStore } from "@/stores/workflowStore";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -27,15 +27,9 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (workflowId && open) {
-      loadWebhookSettings();
-    }
-  }, [workflowId, open]);
-
-  const loadWebhookSettings = async () => {
+  const loadWebhookSettings = useCallback(async () => {
     if (!workflowId) return;
-    
+
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -53,7 +47,13 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [workflowId]);
+
+  useEffect(() => {
+    if (workflowId && open) {
+      loadWebhookSettings();
+    }
+  }, [workflowId, open, loadWebhookSettings]);
 
   const generateWebhookUrl = () => {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -69,10 +69,10 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
     setSaving(true);
     try {
       const newWebhookUrl = enabled ? generateWebhookUrl() : null;
-      
+
       const { error } = await supabase
         .from("workflows")
-        .update({ 
+        .update({
           webhook_url: newWebhookUrl,
           status: enabled ? "active" : "draft"
         })
@@ -145,9 +145,9 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
                       </code>
                     </div>
                   </div>
-                  <Button 
-                    variant="outline" 
-                    size="icon" 
+                  <Button
+                    variant="outline"
+                    size="icon"
                     onClick={copyToClipboard}
                     className="flex-shrink-0 h-10"
                     title="Copy webhook URL"
@@ -156,7 +156,7 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Send a POST request to this URL to trigger the workflow. 
+                  Send a POST request to this URL to trigger the workflow.
                   The request body will be passed as input to the workflow.
                 </p>
 
@@ -164,10 +164,10 @@ export default function WebhookSettings({ workflowId }: WebhookSettingsProps) {
                   <p className="text-sm font-medium">Example cURL request:</p>
                   <div className="bg-background p-3 rounded border overflow-x-auto">
                     <pre className="text-xs whitespace-pre-wrap break-words">
-{`curl -X POST "${webhookUrl}" \\
+                      {`curl -X POST "${webhookUrl}" \\
   -H "Content-Type: application/json" \\
   -d '{"key": "value"}'`}
-                  </pre>
+                    </pre>
                   </div>
                 </div>
 

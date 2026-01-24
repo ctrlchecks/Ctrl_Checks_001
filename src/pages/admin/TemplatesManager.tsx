@@ -103,9 +103,9 @@ export default function TemplatesManager() {
       name: template.name,
       description: template.description || '',
       category: template.category,
-      difficulty: (template.difficulty as 'Beginner' | 'Intermediate' | 'Advanced') || 'Beginner',
-      estimated_setup_time: template.estimated_setup_time || 5,
-      tags: (template.tags || []).join(', '),
+      difficulty: 'Beginner',
+      estimated_setup_time: 5,
+      tags: '',
       is_featured: template.is_featured || false,
     });
     setEditDialogOpen(true);
@@ -130,11 +130,7 @@ export default function TemplatesManager() {
         category: formData.category,
         nodes: [] as any, // Empty initially - will be edited in workflow builder
         edges: [] as any, // Empty initially - will be edited in workflow builder
-        difficulty: formData.difficulty,
-        estimated_setup_time: formData.estimated_setup_time,
-        tags: formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
         is_featured: formData.is_featured,
-        is_active: true,
       });
 
       toast({ 
@@ -171,9 +167,6 @@ export default function TemplatesManager() {
         name: formData.name,
         description: formData.description,
         category: formData.category,
-        difficulty: formData.difficulty,
-        estimated_setup_time: formData.estimated_setup_time,
-        tags: formData.tags ? formData.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
         is_featured: formData.is_featured,
       });
 
@@ -329,8 +322,8 @@ export default function TemplatesManager() {
                     {template.description}
                   </CardDescription>
                 </div>
-                <Badge variant={template.is_active ? 'default' : 'secondary'}>
-                  {template.is_active ? 'Active' : 'Inactive'}
+                <Badge variant={template.is_featured ? 'default' : 'secondary'}>
+                  {template.is_featured ? 'Featured' : 'Standard'}
                 </Badge>
               </div>
             </CardHeader>
@@ -341,25 +334,10 @@ export default function TemplatesManager() {
                   <Badge variant="outline">{template.category}</Badge>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span>Version:</span>
-                  <span className="font-medium">{template.version}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>Used:</span>
                   <span className="font-medium">{template.use_count || 0} times</span>
                 </div>
                 <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleToggleActive(template.id, template.is_active)}
-                  >
-                    {template.is_active ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </Button>
                   <Button 
                     variant="outline" 
                     size="sm"

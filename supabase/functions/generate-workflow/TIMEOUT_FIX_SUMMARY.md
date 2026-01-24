@@ -104,7 +104,7 @@ Fixed the `generate-workflow` Supabase Edge Function to have deterministic timeo
 ## Cloudflare Tunnel Configuration
 
 Verified `cloudflare-tunnel-config.yml`:
-- ✅ Endpoint: `ollama-api.ctrlchecks.ai` → `http://localhost:8000`
+- ✅ Endpoint: `coverage-francis-distributor-sauce.trycloudflare.com` → `http://localhost:8000`
 - ✅ FastAPI proxy on port 8000 forwards to Ollama on port 11434
 - ✅ Configuration is correct
 

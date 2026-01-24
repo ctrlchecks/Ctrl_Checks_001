@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { TOOLS_REGISTRY, getToolById } from '@/lib/tools-registry';
+import { PROCESSORS_REGISTRY, getToolByTask } from '@/lib/tools-registry';
 
 export type StepStatus = 'pending' | 'building' | 'running' | 'success' | 'error' | 'disabled';
 
@@ -90,22 +90,14 @@ export default function PipelineBuilderView({
     });
   };
 
-  const getAvailableModels = (toolId?: string): Array<{ name: string; provider: string }> => {
-    if (!toolId) return [];
-    const tool = getToolById(toolId);
-    if (!tool) return [];
+  const getAvailableModels = (task?: string): Array<{ name: string; provider: string }> => {
+    if (!task) return [];
+    const toolInfo = getToolByTask(task);
+    if (!toolInfo) return [];
     
-    // Return models from tool capabilities
-    const models = new Map<string, { name: string; provider: string }>();
-    tool.capabilities.forEach(cap => {
-      if (cap.model) {
-        const provider = cap.model.includes('huggingface') || cap.model.includes('/') 
-          ? 'huggingface' 
-          : 'other';
-        models.set(cap.model, { name: cap.model, provider });
-      }
-    });
-    return Array.from(models.values());
+    // Return empty for now - models would come from backend configuration
+    // This is a placeholder for future model selection
+    return [];
   };
 
   if (steps.length === 0) {
@@ -129,7 +121,7 @@ export default function PipelineBuilderView({
         {steps.map((step, index) => {
           const isExpanded = expandedSteps.has(step.id);
           const status = step.status;
-          const availableModels = getAvailableModels(step.toolId);
+          const availableModels = getAvailableModels(step.task);
 
           return (
             <div

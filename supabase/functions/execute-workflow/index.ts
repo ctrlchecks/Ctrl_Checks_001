@@ -15,7 +15,7 @@ declare const Deno: {
 };
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { executeGoogleSheetsOperation, getGoogleAccessToken } from "../_shared/google-sheets.ts";
 import {
   executeGoogleDocsOperation,
@@ -197,13 +197,13 @@ serve(async (req: Request) => {
     if (formTriggerNode && !providedExecutionId) {
       // Form Trigger detected - this is a blocking trigger
       // Check if execution is being resumed from form submission
-      const hasFormData = input && typeof input === 'object' && 
-                         ('data' in input || 'submitted_at' in input || 'form_id' in input);
-      
+      const hasFormData = input && typeof input === 'object' &&
+        ('data' in input || 'submitted_at' in input || 'form_id' in input);
+
       if (!hasFormData) {
         // No form data - workflow just started, Form Trigger must WAIT
         console.log(`Form Trigger detected - entering WAITING state for node ${formTriggerNode.id}`);
-        
+
         // Update execution to WAITING status
         await supabase
           .from("executions")
@@ -357,7 +357,7 @@ serve(async (req: Request) => {
         // Mark node as pending before execution
         log.status = "pending";
         logs.push({ ...log });
-        
+
         // Update execution with pending status
         try {
           await supabase
@@ -373,7 +373,7 @@ serve(async (req: Request) => {
         log.startedAt = new Date().toISOString();
         // Update the last log entry (pending) to running
         logs[logs.length - 1] = { ...log };
-        
+
         // Update execution with running status
         try {
           await supabase
@@ -407,7 +407,7 @@ serve(async (req: Request) => {
             } else {
               nodeInput = sourceOutput;
               console.log(`Node ${node.data.label} getting input from connected node ${sourceNode?.data.label} (${sourceNodeId}):`, JSON.stringify(nodeInput));
-              
+
               // For Google Doc nodes, ensure the output structure is preserved
               if (sourceNode?.data.type === "google_doc" && nodeInput && typeof nodeInput === "object") {
                 console.log(`Node ${node.data.label} - Google Doc output structure:`, JSON.stringify(nodeInput));
@@ -571,18 +571,18 @@ serve(async (req: Request) => {
         console.error(`   Error type: ${error instanceof Error ? error.constructor.name : typeof error}`);
         console.error(`   Error message: ${error instanceof Error ? error.message : String(error)}`);
         console.error(`   Stack: ${error instanceof Error ? error.stack : 'N/A'}`);
-        
+
         log.status = "failed";
         const errorObj = error instanceof Error ? error : new Error(String(error));
         log.error = errorObj.message;
         log.finishedAt = new Date().toISOString();
         hasError = true;
         errorMessage = log.error;
-        
+
         // If there are Error Trigger nodes, execute them with error information
         if (errorTriggerNodes.length > 0) {
           console.log(`Error occurred in node ${node.data.label}, executing ${errorTriggerNodes.length} Error Trigger node(s)`);
-          
+
           for (const errorTriggerNode of errorTriggerNodes) {
             const errorTriggerLog: ExecutionLog = {
               nodeId: errorTriggerNode.id,
@@ -590,7 +590,7 @@ serve(async (req: Request) => {
               status: "running",
               startedAt: new Date().toISOString(),
             };
-            
+
             try {
               // Prepare error information for Error Trigger
               const errorInput = {
@@ -601,17 +601,17 @@ serve(async (req: Request) => {
                 _user_id: workflow.user_id,
                 _workflow_id: workflowId,
               };
-              
+
               console.log(`Executing Error Trigger node ${errorTriggerNode.data.label} with error info:`, JSON.stringify(errorInput));
               const errorTriggerOutput = await executeNode(errorTriggerNode, errorInput, lovableApiKey, undefined, workflow.user_id);
-              
+
               errorTriggerLog.output = errorTriggerOutput;
               errorTriggerLog.status = "success";
               errorTriggerLog.finishedAt = new Date().toISOString();
-              
+
               // Update final output with Error Trigger output
               finalOutput = errorTriggerOutput;
-              
+
               console.log(`Error Trigger node ${errorTriggerNode.data.label} executed successfully`);
             } catch (errorTriggerError) {
               console.error(`Error Trigger node ${errorTriggerNode.data.label} failed:`, errorTriggerError);
@@ -619,7 +619,7 @@ serve(async (req: Request) => {
               errorTriggerLog.error = errorTriggerError instanceof Error ? errorTriggerError.message : "Unknown error";
               errorTriggerLog.finishedAt = new Date().toISOString();
             }
-            
+
             logs.push(errorTriggerLog);
           }
         }
@@ -668,7 +668,7 @@ serve(async (req: Request) => {
         console.log(`Using input as fallback:`, JSON.stringify(finalOutputToStore));
       }
     }
-    
+
     // Ensure final output is JSON-serializable
     if (typeof finalOutputToStore === 'string' && finalOutputToStore === '[object Object]') {
       console.error("Final output is '[object Object]' string, using empty object");
@@ -818,14 +818,14 @@ function extractDataFromInput(input: unknown): unknown {
   if (typeof input === 'string' || Array.isArray(input)) {
     return input;
   }
-  
+
   // If input is null or undefined, return empty array for consistency
   if (input === null || input === undefined) {
     return [];
   }
-  
+
   const inputObj = extractInputObject(input);
-  
+
   // For arrays, check common property names
   if (Array.isArray(inputObj.items)) {
     return inputObj.items;
@@ -836,13 +836,13 @@ function extractDataFromInput(input: unknown): unknown {
   if (Array.isArray(inputObj.array)) {
     return inputObj.array;
   }
-  
+
   // For other types, try common field names
   const data = inputObj.data || inputObj.input || inputObj.text || inputObj.body || inputObj.content;
   if (data !== undefined && data !== null) {
     return data;
   }
-  
+
   // If no data found, return the input object itself
   return inputObj;
 }
@@ -895,13 +895,13 @@ function createStandardOutput(result: unknown, input: unknown): Record<string, u
     success: true,
     result,
   };
-  
+
   // Pass through original input for downstream nodes
   const inputObj = extractInputObject(input);
   if (Object.keys(inputObj).length > 0) {
     Object.assign(output, inputObj);
   }
-  
+
   return output;
 }
 
@@ -1059,28 +1059,28 @@ async function retrieveConversationHistory(
 // CRITICAL: Valid node types that can be executed
 const VALID_EXECUTABLE_NODE_TYPES = new Set([
   // Triggers
-  'manual_trigger', 'webhook', 'webhook_trigger_response', 'schedule', 'chat_trigger', 
+  'manual_trigger', 'webhook', 'webhook_trigger_response', 'schedule', 'chat_trigger',
   'error_trigger', 'interval', 'workflow_trigger', 'form',
   // Logic
-  'if_else', 'switch', 'loop', 'wait', 'error_handler', 'filter', 'merge', 'noop', 
-  'split_in_batches', 'stop_and_error', 'human_approval', 'escalation_router', 
+  'if_else', 'switch', 'loop', 'wait', 'error_handler', 'filter', 'merge', 'noop',
+  'split_in_batches', 'stop_and_error', 'human_approval', 'escalation_router',
   'fallback_router', 'retry_with_backoff', 'timeout_guard', 'circuit_breaker',
   'workflow_state_manager', 'execution_context_store', 'session_manager',
   // Data
-  'javascript', 'json_parser', 'csv_processor', 'text_formatter', 'merge_data', 
-  'set_variable', 'aggregate', 'edit_fields', 'execute_command', 'function', 
-  'function_item', 'item_lists', 'limit', 'rename_keys', 'set', 'sort', 'date_time', 
+  'javascript', 'json_parser', 'csv_processor', 'text_formatter', 'merge_data',
+  'set_variable', 'aggregate', 'edit_fields', 'execute_command', 'function',
+  'function_item', 'item_lists', 'limit', 'rename_keys', 'set', 'sort', 'date_time',
   'math', 'crypto', 'html_extract', 'xml', 'rss_feed_read', 'pdf', 'image_manipulation',
   // Database
-  'database_read', 'database_write', 'postgresql', 'supabase', 'mysql', 'mongodb', 
+  'database_read', 'database_write', 'postgresql', 'supabase', 'mysql', 'mongodb',
   'redis', 'mssql', 'sqlite', 'snowflake', 'timescaledb', 'elasticsearch',
   // Storage
-  'read_binary_file', 'write_binary_file', 'aws_s3', 'ftp', 'sftp', 'dropbox', 
+  'read_binary_file', 'write_binary_file', 'aws_s3', 'ftp', 'sftp', 'dropbox',
   'onedrive', 'box', 'minio', 'document_ocr', 'resume_parser', 'invoice_parser',
   'document_classifier', 'file_metadata_extractor',
   // AI
-  'openai_gpt', 'anthropic_claude', 'google_gemini', 'text_summarizer', 
-  'sentiment_analyzer', 'ai_agent', 'memory', 'llm_chain', 'azure_openai', 
+  'openai_gpt', 'anthropic_claude', 'google_gemini', 'text_summarizer',
+  'sentiment_analyzer', 'ai_agent', 'memory', 'llm_chain', 'azure_openai',
   'hugging_face', 'cohere', 'ollama', 'embeddings', 'vector_store', 'chat_model',
   'intent_classification_agent', 'sentiment_analysis_agent', 'confidence_scoring_agent',
   'lead_qualification_agent', 'lead_scoring_agent', 'skill_matching_agent',
@@ -1093,15 +1093,15 @@ const VALID_EXECUTABLE_NODE_TYPES = new Set([
   // HTTP
   'http_request', 'graphql', 'respond_to_webhook', 'http_post',
   // Output
-  'slack_message', 'slack_webhook', 'discord_webhook', 'microsoft_teams', 
+  'slack_message', 'slack_webhook', 'discord_webhook', 'microsoft_teams',
   'telegram', 'whatsapp_cloud', 'twilio', 'log_output', 'email_sequence_sender',
   'auto_followup_sender', 'human_handoff_notification', 'approval_request_sender',
   'reminder_scheduler',
   // Google
-  'google_sheets', 'google_doc', 'google_drive', 'google_calendar', 'google_gmail', 
+  'google_sheets', 'google_doc', 'google_drive', 'google_calendar', 'google_gmail',
   'google_bigquery', 'google_tasks', 'google_contacts', 'google_analytics',
   // CRM
-  'hubspot', 'salesforce', 'zoho_crm', 'pipedrive', 'freshdesk', 'intercom', 
+  'hubspot', 'salesforce', 'zoho_crm', 'pipedrive', 'freshdesk', 'intercom',
   'mailchimp', 'activecampaign', 'crm_lead_router', 'crm_ticket_prioritizer',
   'crm_sla_monitor', 'crm_duplicate_detector',
   // DevOps
@@ -1144,9 +1144,9 @@ async function executeNode(
     case "manual_trigger": {
       // Manual trigger: returns standardized output schema
       const inputObj = extractInputObject(input);
-      const workflowId = getStringProperty(inputObj, '_workflow_id', '') || 
-                         getStringProperty(inputObj, 'workflow_id', '') || 
-                         (userId || "unknown");
+      const workflowId = getStringProperty(inputObj, '_workflow_id', '') ||
+        getStringProperty(inputObj, 'workflow_id', '') ||
+        (userId || "unknown");
       const executedAt = new Date().toISOString();
       const output = {
         trigger: "manual",
@@ -1179,9 +1179,9 @@ async function executeNode(
       // When workflow is RUN or ACTIVE, Form Trigger enters WAITING state
       // Workflow execution PAUSES until form is submitted
       // On submission, form-trigger function resumes this execution with form data
-      
+
       const inputObj = extractInputObject(input);
-      
+
       // If input contains form submission data (from form-trigger POST), process it
       if (inputObj.data || inputObj.submitted_at) {
         // Form was submitted - return n8n-style output format
@@ -1198,12 +1198,12 @@ async function executeNode(
         console.log(`Form trigger returning submitted data:`, JSON.stringify(output));
         return output;
       }
-      
+
       // No form data yet - this means workflow just started
       // Form Trigger must WAIT for submission
       // This should not happen in normal flow, but handle gracefully
       console.log(`Form trigger: No submission data yet, workflow should be in WAITING state`);
-      
+
       // Return empty output - execution should be in WAITING state
       return {
         submitted_at: null,
@@ -1219,7 +1219,7 @@ async function executeNode(
       // Schedule trigger: returns standardized output with time, timezone, and generated cron
       const time = getStringProperty(config, 'time', '09:00');
       const timezone = getStringProperty(config, 'timezone', 'Asia/Kolkata');
-      
+
       // Convert time (HH:MM) to cron expression (runs daily at specified time)
       // Time format: "HH:MM" -> Cron: "MM HH * * *"
       let cron = "";
@@ -1230,11 +1230,11 @@ async function executeNode(
         // Fallback to old cron format if time is not in HH:MM format
         cron = getStringProperty(config, 'cron', '0 9 * * *');
       }
-      
+
       const inputObj = extractInputObject(input);
       // Only bypass wait if explicitly marked as scheduled execution (from scheduler service)
       const isScheduledExecution = getStringProperty(inputObj, '_scheduled', 'false') === 'true';
-      
+
       // If not a scheduled execution and time is specified, wait until scheduled time
       if (!isScheduledExecution && time && time.match(/^\d{2}:\d{2}$/)) {
         try {
@@ -1246,11 +1246,11 @@ async function executeNode(
           }
           const scheduledHour = parseInt(timeParts[0], 10);
           const scheduledMinute = parseInt(timeParts[1], 10);
-          
+
           if (isNaN(scheduledHour) || isNaN(scheduledMinute) || scheduledHour < 0 || scheduledHour > 23 || scheduledMinute < 0 || scheduledMinute > 59) {
             throw new Error(`Schedule Trigger: Invalid time values. Hour must be 0-23, minute must be 0-59. Got: ${scheduledHour}:${scheduledMinute}`);
           }
-          
+
           // Format current time in the specified timezone
           const formatter = new Intl.DateTimeFormat('en-US', {
             timeZone: timezone,
@@ -1259,7 +1259,7 @@ async function executeNode(
             second: '2-digit',
             hour12: false,
           });
-          
+
           const currentTimeStr = formatter.format(now);
           const timeComponents = currentTimeStr.split(':').map(Number);
           if (timeComponents.length < 3) {
@@ -1267,23 +1267,23 @@ async function executeNode(
           }
           const [currentHour, currentMinute, currentSecond] = timeComponents;
           const currentTimeFormatted = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
-          
+
           // Calculate time difference in minutes
           const currentTimeMinutes = currentHour * 60 + currentMinute;
           const scheduledTimeMinutes = scheduledHour * 60 + scheduledMinute;
           let timeDiffMinutes = scheduledTimeMinutes - currentTimeMinutes;
-          
+
           // If scheduled time has passed today, schedule for tomorrow
           if (timeDiffMinutes < 0) {
             timeDiffMinutes += 24 * 60; // Add 24 hours
           }
-          
+
           // Calculate delay in milliseconds (subtract current seconds to be more precise)
           const delayMs = (timeDiffMinutes * 60 - currentSecond) * 1000;
-          
+
           // Maximum wait time: 5 minutes (300000ms) to prevent long-running requests
           const MAX_WAIT_MS = 5 * 60 * 1000;
-          
+
           if (delayMs > 0 && delayMs <= MAX_WAIT_MS) {
             console.log(`Schedule trigger: Waiting ${Math.round(delayMs / 1000)} seconds until ${time} ${timezone} (current: ${currentTimeFormatted})`);
             // Wait until scheduled time
@@ -1307,7 +1307,7 @@ async function executeNode(
           // Continue execution even if time calculation fails
         }
       }
-      
+
       const executedAt = new Date().toISOString();
       const output = {
         trigger: "schedule",
@@ -1325,14 +1325,14 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const message = getStringProperty(inputObj, 'message', '');
       const sessionId = getStringProperty(inputObj, 'session_id', '') || getStringProperty(inputObj, '_session_id', '');
-      
+
       if (!message || message.trim() === '') {
         throw new Error("Chat Trigger: message is required. Please provide a message in the input data.");
       }
       if (!sessionId || sessionId.trim() === '') {
         throw new Error("Chat Trigger: session_id is required. Please provide a session_id in the input data.");
       }
-      
+
       const output = {
         trigger: "chat",
         message,
@@ -1395,10 +1395,10 @@ async function executeNode(
       }
       const url = replaceTemplates(urlTemplate, input);
       validateURL(url, 'URL', 'HTTP Request');
-      
+
       const method = getStringProperty(config, 'method', 'GET').toUpperCase();
       const timeout = getNumberProperty(config, 'timeout', 30000);
-      
+
       // Parse headers safely
       let headers: Record<string, string> = {};
       const headersStr = getStringProperty(config, 'headers', '');
@@ -1412,13 +1412,13 @@ async function executeNode(
           throw new Error(`HTTP Request: Invalid headers format. Expected valid JSON object. Error: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       // Determine content type from headers
       const contentType = headers['Content-Type'] || headers['content-type'] || 'application/json';
       const isFormUrlEncoded = contentType.includes('application/x-www-form-urlencoded');
       const isFormData = contentType.includes('multipart/form-data');
       const isJson = contentType.includes('application/json') || (!isFormUrlEncoded && !isFormData);
-      
+
       // Parse body safely based on content type
       let body: unknown = undefined;
       const bodyStr = getStringProperty(config, 'body', '');
@@ -1427,17 +1427,17 @@ async function executeNode(
         // Form-urlencoded typically has: key=value&key2=value2 pattern
         const hasFormPattern = (str: string) => {
           const trimmed = str.trim();
-          return trimmed.includes('&') && 
-                 trimmed.includes('=') && 
-                 !trimmed.startsWith('{') && 
-                 !trimmed.startsWith('[') &&
-                 !trimmed.startsWith('"');
+          return trimmed.includes('&') &&
+            trimmed.includes('=') &&
+            !trimmed.startsWith('{') &&
+            !trimmed.startsWith('[') &&
+            !trimmed.startsWith('"');
         };
-        
+
         const originalBodyHasFormPattern = hasFormPattern(bodyStr);
         const replacedBody = replaceTemplates(bodyStr, input);
         const looksLikeFormUrlEncoded = hasFormPattern(replacedBody);
-        
+
         // If Content-Type is form-urlencoded OR body has form-urlencoded pattern, treat as string
         // Priority: Content-Type header > body pattern detection
         if (isFormUrlEncoded || isFormData || looksLikeFormUrlEncoded || originalBodyHasFormPattern) {
@@ -1588,17 +1588,17 @@ async function executeNode(
       }
       const url = replaceTemplates(urlTemplate, input);
       validateURL(url, 'endpoint URL', 'GraphQL');
-      
+
       const queryTemplate = getStringProperty(config, 'query', '');
       if (!queryTemplate || queryTemplate.trim() === '') {
         throw new Error("GraphQL: Query is required. Please provide a GraphQL query in the node properties.");
       }
       const query = replaceTemplates(queryTemplate, input);
-      
+
       const operationNameTemplate = getStringProperty(config, 'operationName', '');
       const operationName = operationNameTemplate ? replaceTemplates(operationNameTemplate, input) : undefined;
       const timeout = getNumberProperty(config, 'timeout', 30000);
-      
+
       // Parse variables safely
       let variables: Record<string, unknown> = {};
       const variablesStr = getStringProperty(config, 'variables', '');
@@ -1612,7 +1612,7 @@ async function executeNode(
           throw new Error(`GraphQL: Invalid variables format. Expected valid JSON object. Error: ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       // Parse headers safely
       let headers: Record<string, string> = {};
       const headersStr = getStringProperty(config, 'headers', '');
@@ -1676,7 +1676,7 @@ async function executeNode(
       } catch (error) {
         clearTimeout(timeoutId);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        
+
         if (errorMessage.includes("aborted") || errorMessage.includes("timeout")) {
           throw new Error(
             createNodeError(
@@ -1686,7 +1686,7 @@ async function executeNode(
             )
           );
         }
-        
+
         throw new Error(createNodeError('GraphQL', `Query failed: ${errorMessage}`, `Endpoint: ${url}`));
       }
     }
@@ -1697,7 +1697,7 @@ async function executeNode(
       const statusCode = (config.statusCode as number) || 200;
       const responseBodyStr = config.responseBody as string;
       const headersStr = config.headers as string;
-      
+
       let responseBody: unknown;
       if (responseBodyStr) {
         try {
@@ -1747,7 +1747,7 @@ async function executeNode(
       }
       const url = replaceTemplates(urlTemplate, input);
       validateURL(url, 'URL', 'HTTP POST');
-      
+
       const headersStr = getStringProperty(config, 'headers', '');
       let headers: Record<string, string> = {};
       if (headersStr && headersStr.trim() !== '') {
@@ -1761,7 +1761,7 @@ async function executeNode(
           throw new Error(`HTTP POST: Invalid headers JSON. ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       const bodyTemplate = getStringProperty(config, 'bodyTemplate', '');
       const body = bodyTemplate ? replaceTemplates(bodyTemplate, input) : JSON.stringify(input);
 
@@ -1947,12 +1947,12 @@ async function executeNode(
           return input;
         } else if (typeof input === "object" && input !== null) {
           const inputObj = input as Record<string, unknown>;
-          
+
           // For agent nodes, format as JSON directly
           if (agentNodes.includes(type)) {
             return JSON.stringify(inputObj, null, 2);
           }
-          
+
           // For other nodes, try to extract message from common fields
           return (inputObj.message as string) ||
             (inputObj.text as string) ||
@@ -2087,11 +2087,11 @@ async function executeNode(
       }
 
       // Extract message from input
-      const userMessage = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.message as string || 
-          (input as Record<string, unknown>)?.text as string || 
-          JSON.stringify(input);
+      const userMessage = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.message as string ||
+        (input as Record<string, unknown>)?.text as string ||
+        JSON.stringify(input);
 
       const messages: Array<{ role: string; content: string }> = [
         { role: 'system', content: prompt },
@@ -2109,7 +2109,7 @@ async function executeNode(
 
       try {
         const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${deploymentName}/chat/completions?api-version=${apiVersion}`;
-        
+
         const response = await fetch(url, {
           method: 'POST',
           headers: {
@@ -2145,11 +2145,11 @@ async function executeNode(
       }
 
       // Extract input text
-      const inputText = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.text as string || 
-          (input as Record<string, unknown>)?.input as string || 
-          JSON.stringify(input);
+      const inputText = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.text as string ||
+        (input as Record<string, unknown>)?.input as string ||
+        JSON.stringify(input);
 
       try {
         const client = new OllamaClient(ollamaBaseUrl);
@@ -2157,7 +2157,7 @@ async function executeNode(
 
         // Format as messages for chat completions
         let messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
-        
+
         // For question-answering, format inputs differently
         if (typeof input === 'object' && input !== null) {
           const inputObj = input as Record<string, unknown>;
@@ -2181,7 +2181,7 @@ async function executeNode(
           temperature: (parameters.temperature as number) || 0.7,
           top_p: (parameters.top_p as number) || 0.9,
         });
-        
+
         const result = response.message?.content || response.response || '';
 
         return result;
@@ -2201,14 +2201,14 @@ async function executeNode(
       }
 
       // Extract input text
-      const inputText = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.text as string || 
-          (input as Record<string, unknown>)?.message as string || 
-          JSON.stringify(input);
+      const inputText = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.text as string ||
+        (input as Record<string, unknown>)?.message as string ||
+        JSON.stringify(input);
 
       // Combine prompt with input
-      const fullPrompt = prompt.includes('{{input}}') 
+      const fullPrompt = prompt.includes('{{input}}')
         ? prompt.replace('{{input}}', inputText)
         : `${prompt}\n\n${inputText}`;
 
@@ -2242,23 +2242,24 @@ async function executeNode(
 
     case "ollama": {
       // Get Ollama URL from config or environment (REQUIRED, HTTPS only)
-      const serverUrl = getStringProperty(config, 'serverUrl') || 
-                       Deno.env.get('OLLAMA_BASE_URL');
-      
+      const serverUrl = getStringProperty(config, 'serverUrl') ||
+        Deno.env.get('OLLAMA_BASE_URL');
+
       if (!serverUrl) {
         throw new Error(
           'Ollama serverUrl is required. ' +
-          'Set it in node config or OLLAMA_BASE_URL environment variable. ' +
-          'Must be HTTPS (e.g., https://ollama-api.ctrlchecks.ai). Localhost is forbidden.'
+          'Set it in node config or OLLAMA_BASE_URL environment variable in Supabase Dashboard → Edge Functions → Secrets. ' +
+          'Must be HTTPS (e.g., https://api.yourdomain.com). Localhost is forbidden.'
         );
       }
 
       // Validate URL (no localhost)
-      if (serverUrl.includes('localhost') || 
-          serverUrl.includes('127.0.0.1') || 
-          serverUrl.includes('host.docker.internal')) {
+      if (serverUrl.includes('localhost') ||
+        serverUrl.includes('127.0.0.1') ||
+        serverUrl.includes('host.docker.internal')) {
         throw new Error(
-          'Localhost URLs are forbidden. Use a remote HTTPS endpoint (e.g., https://ollama-api.ctrlchecks.ai)'
+          `Localhost URLs are forbidden. Current value: ${serverUrl}. ` +
+          'Set OLLAMA_BASE_URL to a remote HTTPS endpoint in Supabase Dashboard → Edge Functions → Secrets.'
         );
       }
 
@@ -2276,20 +2277,20 @@ async function executeNode(
       }
 
       // Extract input text
-      const inputText = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.text as string || 
-          (input as Record<string, unknown>)?.message as string || 
-          JSON.stringify(input);
+      const inputText = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.text as string ||
+        (input as Record<string, unknown>)?.message as string ||
+        JSON.stringify(input);
 
       // Combine prompt with input
-      const fullPrompt = prompt.includes('{{input}}') 
+      const fullPrompt = prompt.includes('{{input}}')
         ? prompt.replace('{{input}}', inputText)
         : `${prompt}\n\n${inputText}`;
 
       try {
         const url = `${serverUrl.replace(/\/$/, '')}/api/generate`;
-        
+
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
         };
@@ -2298,7 +2299,7 @@ async function executeNode(
         if (apiKey) {
           headers['X-API-Key'] = apiKey;
         }
-        
+
         const response = await fetch(url, {
           method: 'POST',
           headers,
@@ -2862,7 +2863,7 @@ async function executeNode(
 
       const nodeCount = workflow.nodes.length;
       const edgeCount = workflow.edges?.length || 0;
-      
+
       // Determine complexity
       let estimatedComplexity: 'low' | 'medium' | 'high' = 'low';
       if (nodeCount > 10) {
@@ -2999,7 +3000,7 @@ async function executeNode(
       const subjectValue = config.subject;
       const bodyValue = config.body;
       const replyToValue = config.replyTo;
-      
+
       const to = toValue ? replaceTemplates(String(toValue), input) : '';
       const from = fromValue ? replaceTemplates(String(fromValue), input) : '';
       const subject = subjectValue ? replaceTemplates(String(subjectValue), input) : '';
@@ -3129,7 +3130,7 @@ async function executeNode(
       if (!condition || !condition.trim()) {
         throw new Error("If/Else: Condition is required. Please configure the condition expression in the node properties.");
       }
-      
+
       // Extract the actual input data (in case it's wrapped)
       const actualInput = (input && typeof input === "object" && "input" in input)
         ? (input as Record<string, unknown>).input
@@ -3279,7 +3280,7 @@ async function executeNode(
           // Sanitize condition expression to prevent code injection
           // Replace template variables first
           let sanitizedCondition = conditionExpr.trim();
-          
+
           // Replace {{item.property}} patterns safely
           sanitizedCondition = sanitizedCondition.replace(/\{\{item\.([\w.]+)\}\}/g, (match, path) => {
             const keys = path.split('.');
@@ -3304,7 +3305,7 @@ async function executeNode(
               return String(value);
             }
           });
-          
+
           // Evaluate condition with item in scope
           const fn = new Function("item", `return ${sanitizedCondition};`);
           const result = fn(item);
@@ -3336,7 +3337,7 @@ async function executeNode(
       const approvalType = getStringProperty(config, 'approvalType', 'single') as 'single' | 'multiple';
       const timeout = getNumberProperty(config, 'timeout', 3600);
       const defaultAction = getStringProperty(config, 'defaultAction', 'none') as 'approve' | 'reject' | 'none';
-      
+
       let approversList: string[] = [];
       if (approvers) {
         if (typeof approvers === 'string') {
@@ -3363,10 +3364,10 @@ async function executeNode(
       // 2. Send notifications to approvers
       // 3. Wait for response or timeout
       // For now, we simulate with default action after timeout
-      
+
       const startTime = Date.now();
       const timeoutMs = timeout * 1000;
-      
+
       // Simulate waiting (in production, this would poll the database)
       // For now, we'll apply the default action immediately if timeout is 0 or very small
       if (timeoutMs <= 100) {
@@ -3415,7 +3416,7 @@ async function executeNode(
     case "escalation_router": {
       const severity = getStringProperty(config, 'severity', 'medium') as 'low' | 'medium' | 'high' | 'critical';
       const rulesConfig = config.rules;
-      
+
       let rules: Record<string, string> = {};
       if (rulesConfig) {
         if (typeof rulesConfig === 'string') {
@@ -3450,7 +3451,7 @@ async function executeNode(
     case "fallback_router": {
       const fallbackPathsConfig = config.fallbackPaths;
       let fallbackPaths: string[] = [];
-      
+
       if (fallbackPathsConfig) {
         if (typeof fallbackPathsConfig === 'string') {
           try {
@@ -3520,7 +3521,7 @@ async function executeNode(
           // In production, this would re-execute the previous node
           // For now, we assume success on first attempt (or simulate based on input)
           const hasError = inputObj.error !== undefined && inputObj.error !== null;
-          
+
           if (!hasError) {
             return {
               success: true,
@@ -3562,7 +3563,7 @@ async function executeNode(
 
     case "timeout_guard": {
       const timeout = getNumberProperty(config, 'timeout', 30000);
-      
+
       if (timeout <= 0) {
         throw new Error("Timeout Guard: Timeout must be greater than 0");
       }
@@ -3571,7 +3572,7 @@ async function executeNode(
       const execution = inputObj.execution || inputObj.data || inputObj;
 
       const startTime = Date.now();
-      
+
       // In a real implementation, this would monitor the execution of the next node
       // For now, we simulate by checking if execution time exceeds timeout
       const executionTime = Date.now() - startTime;
@@ -3643,7 +3644,7 @@ async function executeNode(
     case "workflow_state_manager": {
       const mode = getStringProperty(config, 'mode', 'save') as 'save' | 'load' | 'update';
       const workflowIdConfig = config.workflowId;
-      
+
       const inputObj = input && typeof input === 'object' ? input as Record<string, unknown> : {};
       const workflowId = workflowIdConfig || inputObj._workflow_id || '';
       const state = inputObj.state || inputObj.data || inputObj;
@@ -3655,7 +3656,7 @@ async function executeNode(
       // In a real implementation, this would interact with a database or state store
       // For now, we simulate state management
       let status: 'stored' | 'retrieved' | 'updated' = 'stored';
-      
+
       if (mode === 'load') {
         status = 'retrieved';
       } else if (mode === 'update') {
@@ -3673,7 +3674,7 @@ async function executeNode(
     case "execution_context_store": {
       const action = getStringProperty(config, 'action', 'set') as 'set' | 'get' | 'delete';
       const contextKey = getStringProperty(config, 'contextKey', '');
-      
+
       if (!contextKey) {
         throw new Error("Execution Context Store: Context key is required");
       }
@@ -3751,7 +3752,7 @@ async function executeNode(
       if (!code || !code.trim()) {
         return input;
       }
-      
+
       try {
         // Helper functions for common data transformations
         const helpers = {
@@ -3762,13 +3763,13 @@ async function executeNode(
             // Try common data locations
             return obj.data || obj.body || obj.payload || obj.result || obj.response || input;
           },
-          
+
           // Get array from input (supports multiple formats)
           // Handles: arrays, single objects (converts to array), nested arrays
           getArray: (input: unknown, key?: string): unknown[] => {
             if (typeof input !== 'object' || input === null) return [];
             const obj = input as Record<string, unknown>;
-            
+
             // If key specified, try that first
             if (key) {
               const value = obj[key];
@@ -3776,7 +3777,7 @@ async function executeNode(
               // If it's a single object, wrap it in an array
               if (value && typeof value === 'object') return [value];
             }
-            
+
             // Try common array property names
             const arrayKeys = ['items', 'products', 'data', 'results', 'array', 'list', 'rows'];
             for (const k of arrayKeys) {
@@ -3785,10 +3786,10 @@ async function executeNode(
               // If it's a single object, wrap it in an array
               if (value && typeof value === 'object' && !Array.isArray(value)) return [value];
             }
-            
+
             // If input itself is an array
             if (Array.isArray(input)) return input as unknown[];
-            
+
             // If input is a single object (not an array), wrap it in an array
             // This handles cases where HTTP Request returns a single object
             if (typeof input === 'object' && input !== null) {
@@ -3798,26 +3799,26 @@ async function executeNode(
                 return [input];
               }
             }
-            
+
             return [];
           },
-          
+
           // Convert single object or array to array (always returns array)
           toArray: (input: unknown): unknown[] => {
             if (Array.isArray(input)) return input;
             if (typeof input === 'object' && input !== null) return [input];
             return [];
           },
-          
+
           // Transform array of objects to Google Sheets rows format
           // Handles both arrays and single objects
           toSheetsRows: (items: unknown, fields?: string[]): unknown[][] => {
             // Convert to array if needed
             const itemsArray = Array.isArray(items) ? items : (items && typeof items === 'object' ? [items] : []);
             if (itemsArray.length === 0) return [];
-            
+
             const rows: unknown[][] = [];
-            
+
             // If fields specified, use them
             if (fields && fields.length > 0) {
               rows.push(fields); // Header row
@@ -3836,9 +3837,9 @@ async function executeNode(
                 const autoFields = Object.keys(firstItem).filter(k => {
                   const val = firstItem[k];
                   // Include primitive values and arrays, exclude nested objects
-                  return val === null || val === undefined || 
-                         typeof val !== 'object' || 
-                         Array.isArray(val);
+                  return val === null || val === undefined ||
+                    typeof val !== 'object' ||
+                    Array.isArray(val);
                 });
                 rows.push(autoFields); // Header row
                 itemsArray.forEach(item => {
@@ -3855,22 +3856,22 @@ async function executeNode(
                 });
               }
             }
-            
+
             return rows;
           },
-          
+
           // Validate email format
           isValidEmail: (email: string): boolean => {
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             return emailRegex.test(email);
           },
-          
+
           // Validate phone number
           isValidPhone: (phone: string): boolean => {
             const phoneRegex = /^[0-9]{10,15}$/;
             return phoneRegex.test(phone.replace(/[^0-9]/g, ''));
           },
-          
+
           // Safe property access with fallback
           get: (obj: unknown, path: string, defaultValue: unknown = null): unknown => {
             if (typeof obj !== 'object' || obj === null) return defaultValue;
@@ -3885,13 +3886,13 @@ async function executeNode(
             }
             return current ?? defaultValue;
           },
-          
+
           // Log helper for debugging
           log: (...args: unknown[]): void => {
             console.log('[JavaScript Node]:', ...args);
           }
         };
-        
+
         // Check if code is already a function expression/arrow function
         const trimmedCode = code.trim();
         if (trimmedCode.startsWith('(') || trimmedCode.startsWith('function') || trimmedCode.startsWith('async')) {
@@ -3914,7 +3915,7 @@ async function executeNode(
             // Fall through to function body approach
           }
         }
-        
+
         // Execute as function body (supports const, let, var, and other statements)
         // Provide helpers as a global object
         const fn = new Function("input", "helpers", `
@@ -3923,12 +3924,12 @@ async function executeNode(
           ${code}
         `);
         const result = fn(input, helpers);
-        
+
         // If function doesn't return anything, return the input
         if (result === undefined) {
           return input;
         }
-        
+
         // Ensure result is JSON-serializable
         try {
           JSON.stringify(result);
@@ -3940,7 +3941,7 @@ async function executeNode(
       } catch (error) {
         console.error(`JavaScript node execution error:`, error);
         const errorMessage = error instanceof Error ? error.message : String(error);
-        
+
         // Provide helpful error messages for common issues
         if (errorMessage.includes("Cannot read properties of undefined") || errorMessage.includes("Cannot read property")) {
           const propertyMatch = errorMessage.match(/Cannot read propert(?:y|ies) (?:of undefined \(reading '|')([^']+)/);
@@ -3957,7 +3958,7 @@ async function executeNode(
             );
           }
         }
-        
+
         throw new Error(`JavaScript execution failed: ${errorMessage}`);
       }
     }
@@ -3966,18 +3967,18 @@ async function executeNode(
       // Loop: Iterate over items with max iterations protection
       const arrayExpr = getStringProperty(config, 'array', '');
       const maxIterations = getNumberProperty(config, 'maxIterations', 100);
-      
+
       if (!arrayExpr || arrayExpr.trim() === '') {
         throw new Error('Loop: Array expression is required. Please configure the array expression in the node properties.');
       }
-      
+
       // Extract array from input
       let items: unknown[] = [];
-      
+
       // Try to extract array from expression
       const cleanExpr = arrayExpr.trim().replace(/^\{\{|\}\}$/g, "").replace(/^input\./, "");
       items = extractValue(cleanExpr, input) as unknown[] || [];
-      
+
       // If no array found, try common patterns
       if (!Array.isArray(items) || items.length === 0) {
         const inputObj = extractInputObject(input);
@@ -3997,7 +3998,7 @@ async function executeNode(
           }
         }
       }
-      
+
       if (!Array.isArray(items)) {
         throw new Error(
           `Loop: Input must be an array.\n\n` +
@@ -4006,10 +4007,10 @@ async function executeNode(
           `Examples: "items", "input.items", "{{input.items}}"`
         );
       }
-      
+
       // Limit iterations to prevent infinite loops
       const iterations = Math.min(items.length, maxIterations);
-      
+
       const results: unknown[] = [];
       for (let i = 0; i < iterations; i++) {
         results.push({
@@ -4018,7 +4019,7 @@ async function executeNode(
           total: items.length
         });
       }
-      
+
       return {
         items: results,
         count: results.length,
@@ -4034,7 +4035,7 @@ async function executeNode(
       const retries = getNumberProperty(config, 'retries', 3);
       const retryDelay = getNumberProperty(config, 'retryDelay', 1000);
       const fallbackValueStr = getStringProperty(config, 'fallbackValue', 'null');
-      
+
       let fallbackValue: unknown = null;
       if (fallbackValueStr && fallbackValueStr.trim() !== 'null' && fallbackValueStr.trim() !== '') {
         try {
@@ -4044,7 +4045,7 @@ async function executeNode(
           fallbackValue = fallbackValueStr;
         }
       }
-      
+
       // Note: Actual retry logic is handled at workflow execution level
       // This node just passes through input, but can be used to mark error handling points
       return {
@@ -4060,21 +4061,21 @@ async function executeNode(
     case "javascript": {
       const code = getStringProperty(config, 'code', 'return input;');
       const timeout = getNumberProperty(config, 'timeout', 5000);
-      
+
       console.log(`[JAVASCRIPT] Executing code with input:`, JSON.stringify(input));
       console.log(`[JAVASCRIPT] Code:`, code);
-      
+
       try {
         const startTime = Date.now();
         // Execute code directly as a function body (not as a function call)
         const fn = new Function("input", code);
         const result = fn(input);
         const executionTime = Date.now() - startTime;
-        
+
         if (executionTime > timeout) {
           throw new Error(`JavaScript: Execution exceeded timeout of ${timeout}ms`);
         }
-        
+
         console.log(`[JAVASCRIPT] Result:`, JSON.stringify(result));
         return result;
       } catch (error) {
@@ -4086,20 +4087,20 @@ async function executeNode(
       // Function: Dataset-level execution (operates on entire input array/object)
       const code = getStringProperty(config, 'code', 'return input;');
       const timeout = getNumberProperty(config, 'timeout', 10000);
-      
+
       const inputObj = extractInputObject(input);
       const data = extractDataFromInput(input);
-      
+
       try {
         const startTime = Date.now();
         const fn = new Function("input", "data", `return (${code})(input, data);`);
         const result = fn(input, data);
         const executionTime = Date.now() - startTime;
-        
+
         if (executionTime > timeout) {
           throw new Error(`Function: Execution exceeded timeout of ${timeout}ms`);
         }
-        
+
         return {
           result,
           executionTime,
@@ -4119,16 +4120,16 @@ async function executeNode(
       // Function Item: Per-item execution (operates on each item in array)
       const code = getStringProperty(config, 'code', 'return item;');
       const timeout = getNumberProperty(config, 'timeout', 5000);
-      
+
       const inputObj = extractInputObject(input);
       const data = extractDataFromInput(input);
-      
+
       if (!Array.isArray(data)) {
         throw new Error('Function Item: Input must be an array or contain an array');
       }
-      
+
       const results: unknown[] = [];
-      
+
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
         try {
@@ -4136,17 +4137,17 @@ async function executeNode(
           const fn = new Function("item", "index", "input", `return (${code})(item, index, input);`);
           const result = fn(item, i, input);
           const executionTime = Date.now() - startTime;
-          
+
           if (executionTime > timeout) {
             throw new Error(`Function Item: Execution exceeded timeout of ${timeout}ms for item ${i}`);
           }
-          
+
           results.push(result);
         } catch (error) {
           throw new Error(`Function Item: Code execution failed for item ${i}. ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       return {
         items: results,
         count: results.length,
@@ -4159,15 +4160,15 @@ async function executeNode(
       const command = getStringProperty(config, 'command', '');
       const enabled = getBooleanProperty(config, 'enabled', false);
       const timeout = getNumberProperty(config, 'timeout', 30000);
-      
+
       if (!enabled) {
         throw new Error('Execute Command: Command execution is disabled by default for security. Enable it in node configuration if you trust the command.');
       }
-      
+
       if (!command || command.trim() === '') {
         throw new Error('Execute Command: Command is required');
       }
-      
+
       // Security: Basic validation (prevent dangerous commands)
       const dangerousCommands = ['rm', 'delete', 'format', 'mkfs', 'dd', 'sudo', 'su'];
       const commandLower = command.toLowerCase();
@@ -4176,7 +4177,7 @@ async function executeNode(
           throw new Error(`Execute Command: Command contains potentially dangerous operation: ${dangerous}`);
         }
       }
-      
+
       // Note: In Deno, we can use Deno.run() for command execution
       // However, for security, this is disabled by default
       // This is a placeholder implementation
@@ -4339,12 +4340,12 @@ async function executeNode(
             });
             return arrays;
           }
-          
+
           case "key_based": {
             // Key-based merge: Merge objects using specified key
             const mergeKey = getStringProperty(config, 'mergeKey', 'id');
             const mergedMap = new Map<string, Record<string, unknown>>();
-            
+
             keys.forEach(key => {
               const value = inputObj[key];
               if (Array.isArray(value)) {
@@ -4367,15 +4368,15 @@ async function executeNode(
                 Object.assign(mergedMap.get(keyValue)!, valueObj);
               }
             });
-            
+
             return Array.from(mergedMap.values());
           }
-          
+
           case "wait_all": {
             // Wait-all mode: Wait for all inputs, return all
             return inputObj;
           }
-          
+
           case "concat": {
             // Concat mode: Concatenate arrays
             const arrays: unknown[] = [];
@@ -4389,7 +4390,7 @@ async function executeNode(
             });
             return arrays;
           }
-          
+
           case "merge":
           default: {
             // Merge mode: Combine all object properties
@@ -4754,19 +4755,19 @@ async function executeNode(
       if (!table || table.trim() === '') {
         throw new Error('Database Read: Table name is required');
       }
-      
+
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      
+
       if (!supabaseUrl || !supabaseKey) {
         throw new Error('Database Read: Supabase configuration not available');
       }
-      
+
       const supabaseClient = createClient(supabaseUrl, supabaseKey);
-      
+
       try {
         let queryBuilder = supabaseClient.from(table).select(getStringProperty(config, 'columns', '*'));
-        
+
         // Apply filters
         const filtersStr = getStringProperty(config, 'filters', '{}');
         if (filtersStr && filtersStr.trim() !== '{}') {
@@ -4779,21 +4780,21 @@ async function executeNode(
             // Ignore filter parse errors
           }
         }
-        
+
         // Apply limit
         const limit = getNumberProperty(config, 'limit', 100);
         queryBuilder = queryBuilder.limit(limit);
-        
+
         // Apply order
         const orderBy = getStringProperty(config, 'orderBy', '');
         const ascending = getBooleanProperty(config, 'ascending', true);
         if (orderBy) {
           queryBuilder = queryBuilder.order(orderBy, { ascending });
         }
-        
+
         const { data, error } = await queryBuilder;
         if (error) throw error;
-        
+
         return {
           rows: data || [],
           rowCount: Array.isArray(data) ? data.length : 0,
@@ -4810,22 +4811,22 @@ async function executeNode(
       if (!table || table.trim() === '') {
         throw new Error('Database Write: Table name is required');
       }
-      
+
       const operation = getStringProperty(config, 'operation', 'insert');
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      
+
       if (!supabaseUrl || !supabaseKey) {
         throw new Error('Database Write: Supabase configuration not available');
       }
-      
+
       const supabaseClient = createClient(supabaseUrl, supabaseKey);
       const inputObj = extractInputObject(input);
-      
+
       // Extract data to write
       const dataTemplate = getStringProperty(config, 'data', '{}');
       let dataToWrite: Record<string, unknown>;
-      
+
       try {
         if (dataTemplate && dataTemplate.trim() !== '{}') {
           dataToWrite = parseJSONSafe(replaceTemplates(dataTemplate, input), 'data') as Record<string, unknown>;
@@ -4837,7 +4838,7 @@ async function executeNode(
             if (key.startsWith('_') && (key === '_user_id' || key === '_workflow_id' || key.startsWith('_'))) {
               continue;
             }
-            
+
             // Process template strings
             if (typeof value === 'string' && value.includes('{{')) {
               const processed = replaceTemplates(value, input);
@@ -4865,15 +4866,15 @@ async function executeNode(
       } catch (error) {
         throw new Error(`Database Write: Invalid data JSON. ${error instanceof Error ? error.message : String(error)}`);
       }
-      
+
       // Validate that we have data to write
       if (!dataToWrite || Object.keys(dataToWrite).length === 0) {
         throw new Error('Database Write: No valid data to write. All template strings were unresolved or no data fields provided.');
       }
-      
+
       try {
         let result;
-        
+
         switch (operation) {
           case 'insert':
             const { data: insertData, error: insertError } = await supabaseClient
@@ -4889,7 +4890,7 @@ async function executeNode(
             }
             result = insertData;
             break;
-            
+
           case 'update':
             const matchColumn = getStringProperty(config, 'matchColumn', 'id');
             const matchValue = dataToWrite[matchColumn];
@@ -4905,7 +4906,7 @@ async function executeNode(
             if (updateError) throw updateError;
             result = updateData;
             break;
-            
+
           case 'upsert':
             const upsertMatchColumn = getStringProperty(config, 'matchColumn', 'id');
             const { data: upsertData, error: upsertError } = await supabaseClient
@@ -4915,7 +4916,7 @@ async function executeNode(
             if (upsertError) throw upsertError;
             result = upsertData;
             break;
-            
+
           case 'delete':
             const deleteMatchColumn = getStringProperty(config, 'matchColumn', 'id');
             const deleteValue = dataToWrite[deleteMatchColumn];
@@ -4930,11 +4931,11 @@ async function executeNode(
             if (deleteError) throw deleteError;
             result = deleteData;
             break;
-            
+
           default:
             throw new Error(`Database Write: Unknown operation "${operation}". Supported: insert, update, upsert, delete`);
         }
-        
+
         return {
           rows: result || [],
           rowCount: Array.isArray(result) ? result.length : 0,
@@ -4969,21 +4970,21 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'select');
       const table = getStringProperty(config, 'table', '');
       const query = getStringProperty(config, 'query', '');
-      
+
       if (!table && !query) {
         throw new Error('PostgreSQL: Either table name or SQL query is required');
       }
-      
+
       const supabaseUrl = Deno.env.get("SUPABASE_URL");
       const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      
+
       if (!supabaseUrl || !supabaseKey) {
         throw new Error('PostgreSQL: Supabase configuration not available');
       }
-      
+
       const supabaseClient = createClient(supabaseUrl, supabaseKey);
       const inputObj = extractInputObject(input);
-      
+
       try {
         if (query) {
           // Note: Supabase doesn't allow arbitrary SQL - would need RPC function
@@ -4992,7 +4993,7 @@ async function executeNode(
         } else {
           // Table operations
           let queryBuilder = supabaseClient.from(table).select('*');
-          
+
           // Apply filters
           const filtersStr = getStringProperty(config, 'filters', '{}');
           if (filtersStr && filtersStr.trim() !== '{}') {
@@ -5005,21 +5006,21 @@ async function executeNode(
               // Ignore filter parse errors
             }
           }
-          
+
           // Apply limit
           const limit = getNumberProperty(config, 'limit', 100);
           queryBuilder = queryBuilder.limit(limit);
-          
+
           // Apply order
           const orderBy = getStringProperty(config, 'orderBy', '');
           const ascending = getBooleanProperty(config, 'ascending', true);
           if (orderBy) {
             queryBuilder = queryBuilder.order(orderBy, { ascending });
           }
-          
+
           const { data, error } = await queryBuilder;
           if (error) throw error;
-          
+
           return {
             rows: data || [],
             rowCount: Array.isArray(data) ? data.length : 0,
@@ -5107,7 +5108,7 @@ async function executeNode(
             // Check if we have empty values array - this is valid for append (skip operation)
             const inputObj = extractInputObject(input);
             const hasEmptyValues = inputObj.values && Array.isArray(inputObj.values) && inputObj.values.length === 0;
-            
+
             if (hasEmptyValues && operation === 'append') {
               // For append operation, empty array is valid - just skip the operation
               console.log('[Google Sheets] Empty values array received for append operation - skipping');
@@ -5126,7 +5127,7 @@ async function executeNode(
                 _message: 'No data to append - values array is empty',
               };
             }
-            
+
             throw new Error('Google Sheets: No data provided for write operation. Add data in node config or pass it in input (as input.values, input.data, or input.rows).');
           }
         }
@@ -5231,7 +5232,7 @@ async function executeNode(
       }
 
       const operation = (processedConfig.operation as string) || 'read';
-      
+
       // Extract document ID from URL if full URL is provided
       if (processedConfig.documentId && typeof processedConfig.documentId === 'string') {
         const docIdStr = processedConfig.documentId.trim();
@@ -5247,7 +5248,7 @@ async function executeNode(
           }
         }
       }
-      
+
       // Validate required fields based on operation
       if (operation === 'read') {
         if (!processedConfig.documentId || (typeof processedConfig.documentId === 'string' && !processedConfig.documentId.trim())) {
@@ -5280,20 +5281,20 @@ async function executeNode(
 
       console.log(`✅ Google Doc operation successful. Operation: ${operation}`);
       console.log(`   Data keys:`, Object.keys(docData));
-      
+
       if (operation === 'read') {
         const readData = docData as Record<string, unknown>;
         const documentId = readData.documentId as string;
         const title = readData.title as string;
         const content = readData.content as string || '';
         const contentLength = typeof readData.contentLength === 'number' ? readData.contentLength : (content ? content.length : 0);
-        
+
         console.log(`   Document ID: ${documentId}`);
         console.log(`   Title: ${title}`);
         console.log(`   Content length: ${contentLength}`);
         console.log(`   Content preview (first 200 chars): ${content.substring(0, 200)}`);
         console.log(`   Has content: ${contentLength > 0}`);
-        
+
         // Return structured output similar to Google Sheets for consistency
         // The 'data' field contains the actual content, making it easy to access
         return {
@@ -5621,7 +5622,7 @@ async function executeNode(
       // Stop And Error: Stops workflow and triggers Error Trigger
       const errorMessage = getStringProperty(config, 'errorMessage', 'Workflow stopped by Stop And Error node');
       const errorCode = getStringProperty(config, 'errorCode', 'STOPPED');
-      
+
       const error = new Error(errorMessage);
       (error as Error & { code?: string }).code = errorCode;
       throw error;
@@ -5636,16 +5637,16 @@ async function executeNode(
 
       const inputObj = extractInputObject(input);
       const arrayExpression = getStringProperty(config, 'array', '{{input}}');
-      
+
       // Extract array from input
       let array: unknown[] = [];
-      
+
       // Handle template syntax: strip {{}} if present
       let cleanExpression = arrayExpression.trim();
       if (cleanExpression.startsWith('{{') && cleanExpression.endsWith('}}')) {
         cleanExpression = cleanExpression.slice(2, -2).trim();
       }
-      
+
       if (cleanExpression === 'input' || cleanExpression === 'input.data' || arrayExpression === '{{input}}' || arrayExpression === '{{input.data}}') {
         const data = extractDataFromInput(input);
         if (Array.isArray(data)) {
@@ -5659,7 +5660,7 @@ async function executeNode(
         // Evaluate expression to get array
         // Try direct property access first (e.g., "items" or "input.items")
         let extracted: unknown = undefined;
-        
+
         // If expression is just a property name (e.g., "items"), try direct access
         if (!cleanExpression.includes('.')) {
           extracted = inputObj[cleanExpression];
@@ -5667,7 +5668,7 @@ async function executeNode(
           // Use extractValue for nested paths (e.g., "input.items")
           extracted = extractValue(cleanExpression, input);
         }
-        
+
         // If still not found, try common array property names
         if (!Array.isArray(extracted)) {
           if (Array.isArray(inputObj.items)) {
@@ -5678,7 +5679,7 @@ async function executeNode(
             extracted = inputObj.array;
           }
         }
-        
+
         if (!Array.isArray(extracted)) {
           throw new Error(
             `Split In Batches: Expression "${arrayExpression}" must evaluate to an array. ` +
@@ -5713,10 +5714,10 @@ async function executeNode(
       // Set: Set field values (similar to Edit Fields but simpler)
       // Handle both cases: fields as object (from JSON type field) or as JSON string
       let fields: Record<string, unknown>;
-      
+
       console.log(`[SET] Config fields value:`, config.fields, `(type: ${typeof config.fields})`);
       const fieldsValue = config.fields;
-      
+
       // If fields is already an object, use it directly
       if (fieldsValue && typeof fieldsValue === 'object' && !Array.isArray(fieldsValue)) {
         fields = fieldsValue as Record<string, unknown>;
@@ -5725,7 +5726,7 @@ async function executeNode(
         // Otherwise, try to parse it as a JSON string
         const fieldsStr = typeof fieldsValue === 'string' ? fieldsValue : getStringProperty(config, 'fields', '{}');
         console.log(`[SET] Parsing fields string:`, fieldsStr);
-        
+
         // Check if the string is "[object Object]" which indicates a serialization error
         if (fieldsStr === '[object Object]' || fieldsStr.trim() === '[object Object]') {
           throw new Error(
@@ -5734,7 +5735,7 @@ async function executeNode(
             `If you're using object values, make sure they are properly JSON stringified.`
           );
         }
-        
+
         try {
           fields = parseJSONSafe(fieldsStr, 'fields') as Record<string, unknown>;
           console.log(`[SET] Parsed fields:`, JSON.stringify(fields, null, 2));
@@ -5745,7 +5746,7 @@ async function executeNode(
           );
         }
       }
-      
+
       if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
         throw new Error('Set: Fields must be a JSON object');
       }
@@ -5757,7 +5758,7 @@ async function executeNode(
       // Set each field value (supporting template expressions)
       for (const [key, valueTemplate] of Object.entries(fields)) {
         let resolvedValue: unknown;
-        
+
         // Check if valueTemplate is the string "[object Object]" which indicates a serialization error
         if (typeof valueTemplate === 'string' && (valueTemplate === '[object Object]' || valueTemplate.trim() === '[object Object]')) {
           throw new Error(
@@ -5767,7 +5768,7 @@ async function executeNode(
             `Example: {"${key}": {"nested": "value"}} instead of {"${key}": "[object Object]"}`
           );
         }
-        
+
         // Preserve objects and arrays as-is (don't convert to string)
         if (valueTemplate !== null && typeof valueTemplate === 'object') {
           // For objects and arrays, preserve them directly
@@ -5778,7 +5779,7 @@ async function executeNode(
         } else if (typeof valueTemplate === 'string') {
           // For strings, apply template replacement
           const resolvedValueStr = replaceTemplates(valueTemplate, input);
-          
+
           // Try to parse as number if it looks like a number and no template was used
           if (!valueTemplate.includes('{{')) {
             const parsed = parseFloat(resolvedValueStr);
@@ -5800,7 +5801,7 @@ async function executeNode(
           // For other types (null, undefined, etc.), preserve as-is
           resolvedValue = valueTemplate;
         }
-        
+
         output[key] = resolvedValue;
         console.log(`[SET] Setting field "${key}" =`, resolvedValue, `(type: ${typeof resolvedValue})`);
       }
@@ -5821,9 +5822,9 @@ async function executeNode(
       // Edit Fields: Advanced field editing with operations
       // Handle both cases: operations as array (from JSON type field) or as JSON string
       let operations: Array<{ operation: string; field: string; value?: string }>;
-      
+
       const operationsValue = config.operations;
-      
+
       // If operations is already an array, use it directly
       if (Array.isArray(operationsValue)) {
         operations = operationsValue as Array<{ operation: string; field: string; value?: string }>;
@@ -5836,7 +5837,7 @@ async function executeNode(
           throw new Error(`Edit Fields: Invalid operations JSON. ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       if (!Array.isArray(operations)) {
         throw new Error('Edit Fields: Operations must be a JSON array');
       }
@@ -5846,7 +5847,7 @@ async function executeNode(
 
       for (const op of operations) {
         const { operation, field, value } = op;
-        
+
         switch (operation) {
           case 'set':
             if (value !== undefined) {
@@ -5877,9 +5878,9 @@ async function executeNode(
       // Rename Keys: Rename object keys
       // Handle both cases: mappings as object (from JSON type field) or as JSON string
       let mappings: Record<string, string>;
-      
+
       const mappingsValue = config.mappings;
-      
+
       // If mappings is already an object, use it directly
       if (mappingsValue && typeof mappingsValue === 'object' && !Array.isArray(mappingsValue)) {
         mappings = mappingsValue as Record<string, string>;
@@ -5892,7 +5893,7 @@ async function executeNode(
           throw new Error(`Rename Keys: Invalid mappings JSON. ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       if (!mappings || typeof mappings !== 'object' || Array.isArray(mappings)) {
         throw new Error('Rename Keys: Mappings must be a JSON object');
       }
@@ -5918,14 +5919,14 @@ async function executeNode(
       // Check if input is directly an array first
       let data: unknown[];
       let inputObj: Record<string, unknown>;
-      
+
       if (Array.isArray(input)) {
         data = input;
         inputObj = {};
       } else {
         inputObj = extractInputObject(input);
         const extractedData = extractDataFromInput(input);
-        
+
         if (!Array.isArray(extractedData)) {
           throw new Error('Aggregate: Input must be an array or contain an array');
         }
@@ -5935,7 +5936,7 @@ async function executeNode(
       if (groupBy) {
         // Group by operation
         const groups: Record<string, unknown[]> = {};
-        
+
         for (const item of data) {
           if (typeof item === 'object' && item !== null) {
             const itemObj = item as Record<string, unknown>;
@@ -5983,13 +5984,13 @@ async function executeNode(
 
       const inputObj = extractInputObject(input);
       const data = extractDataFromInput(input);
-      
+
       if (!Array.isArray(data)) {
         throw new Error('Limit: Input must be an array or contain an array');
       }
 
       const limited = data.slice(0, limit);
-      
+
       // If input was an object with array property, return array directly for chaining
       // Otherwise return wrapped format
       if (Array.isArray(inputObj.items) || Array.isArray(inputObj.data) || Array.isArray(inputObj.array)) {
@@ -6016,7 +6017,7 @@ async function executeNode(
         if (input.length === 0) {
           return [];
         }
-        
+
         const sorted = [...input].sort((a, b) => {
           let aVal: unknown = a;
           let bVal: unknown = b;
@@ -6039,7 +6040,7 @@ async function executeNode(
       // Try to extract array from input object
       const inputObj = extractInputObject(input);
       const data = extractDataFromInput(input);
-      
+
       // Check if we got an array (including empty arrays)
       if (!Array.isArray(data)) {
         // Last attempt: check if input itself might be an array that got wrapped
@@ -6096,7 +6097,7 @@ async function executeNode(
       if (Array.isArray(inputObj.items) || Array.isArray(inputObj.data) || Array.isArray(inputObj.array)) {
         return sorted;
       }
-      
+
       return {
         items: sorted,
         count: sorted.length,
@@ -6107,7 +6108,7 @@ async function executeNode(
     case "item_lists": {
       // Item Lists: Convert object to list of items
       const inputObj = extractInputObject(input);
-      
+
       if (Array.isArray(inputObj)) {
         // Already an array, return as-is
         return inputObj;
@@ -6131,11 +6132,11 @@ async function executeNode(
       const stepsStr = getStringProperty(config, 'steps', '[]');
       const apiKey = getStringProperty(config, 'apiKey', '') || lovableApiKey;
       const model = getStringProperty(config, 'model', 'gpt-4o');
-      
+
       if (!apiKey) {
         throw new Error('LLM Chain: API Key is required. Please provide an API key in the node configuration.');
       }
-      
+
       let steps: Array<{ prompt: string; model?: string }>;
       try {
         steps = parseJSONSafe(stepsStr, 'steps') as Array<{ prompt: string; model?: string }>;
@@ -6145,31 +6146,31 @@ async function executeNode(
       } catch (error) {
         throw new Error(`LLM Chain: Invalid steps JSON. ${error instanceof Error ? error.message : String(error)}`);
       }
-      
+
       const inputObj = extractInputObject(input);
       const llmAdapter = new LLMAdapter();
-      
+
       let currentInput: string = typeof input === 'string' ? input : JSON.stringify(input);
       const stepOutputs: unknown[] = [];
-      
+
       for (let i = 0; i < steps.length; i++) {
         const step = steps[i];
         const stepPrompt = replaceTemplates(step.prompt, { input: currentInput, previous: stepOutputs[stepOutputs.length - 1] || currentInput });
         const stepModel = step.model || model;
-        
+
         try {
           const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
             { role: 'system', content: stepPrompt },
             { role: 'user', content: currentInput }
           ];
-          
+
           const provider = LLMAdapter.detectProvider(stepModel);
           const response = await llmAdapter.chat(provider, messages, {
             model: stepModel,
             temperature: 0.7,
             apiKey
           });
-          
+
           const stepResult = response.content || JSON.stringify(response);
           stepOutputs.push(stepResult);
           currentInput = typeof stepResult === 'string' ? stepResult : JSON.stringify(stepResult);
@@ -6177,7 +6178,7 @@ async function executeNode(
           throw new Error(`LLM Chain: Step ${i + 1} failed. ${error instanceof Error ? error.message : String(error)}`);
         }
       }
-      
+
       return {
         finalResponse: currentInput,
         stepOutputs,
@@ -6196,7 +6197,7 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const timezone = getStringProperty(config, 'timezone', 'UTC');
       const locale = getStringProperty(config, 'locale', 'en-US');
-      
+
       // Helper function to format date in timezone
       const formatDateInTimezone = (date: Date, tz: string, format: string, loc?: string): string => {
         try {
@@ -6259,10 +6260,10 @@ async function executeNode(
           return date.toISOString();
         }
       };
-      
+
       try {
         let result: unknown;
-        
+
         switch (operation) {
           case 'format': {
             const dateTemplate = getStringProperty(config, 'date', '');
@@ -6270,11 +6271,11 @@ async function executeNode(
             // Resolve template expressions in date field (e.g., {{result}}, {{input.result}})
             const resolvedDateStr = dateTemplate ? replaceTemplates(dateTemplate, input) : '';
             const date = resolvedDateStr ? new Date(resolvedDateStr) : new Date();
-            
+
             if (isNaN(date.getTime())) {
               throw new Error(`Invalid date value: ${resolvedDateStr}`);
             }
-            
+
             if (format === 'ISO') {
               result = formatDateInTimezone(date, timezone, 'ISO', locale);
             } else if (format === 'timestamp') {
@@ -6295,11 +6296,11 @@ async function executeNode(
             // Resolve template expressions in date field (e.g., {{result}}, {{input.result}})
             const resolvedDateStr = dateTemplate ? replaceTemplates(dateTemplate, input) : '';
             const addDate = resolvedDateStr ? new Date(resolvedDateStr) : new Date();
-            
+
             if (isNaN(addDate.getTime())) {
               throw new Error(`Invalid date value: ${resolvedDateStr || '(empty)'}`);
             }
-            
+
             switch (addUnit) {
               case 'seconds': addDate.setSeconds(addDate.getSeconds() + addValue); break;
               case 'minutes': addDate.setMinutes(addDate.getMinutes() + addValue); break;
@@ -6319,11 +6320,11 @@ async function executeNode(
             // Resolve template expressions in date field (e.g., {{result}}, {{input.result}})
             const resolvedDateStr = dateTemplate ? replaceTemplates(dateTemplate, input) : '';
             const subDate = resolvedDateStr ? new Date(resolvedDateStr) : new Date();
-            
+
             if (isNaN(subDate.getTime())) {
               throw new Error(`Invalid date value: ${resolvedDateStr || '(empty)'}`);
             }
-            
+
             switch (subUnit) {
               case 'seconds': subDate.setSeconds(subDate.getSeconds() - subValue); break;
               case 'minutes': subDate.setMinutes(subDate.getMinutes() - subValue); break;
@@ -6341,11 +6342,11 @@ async function executeNode(
             const inputObj = extractInputObject(input);
             let date1: Date;
             let date2: Date;
-            
+
             // Try to get dates from input first
             const inputDate1 = inputObj.date1 || inputObj.startDate || inputObj.from;
             const inputDate2 = inputObj.date2 || inputObj.endDate || inputObj.to || inputObj.date;
-            
+
             if (inputDate1 && inputDate2) {
               date1 = new Date(String(inputDate1));
               date2 = new Date(String(inputDate2));
@@ -6355,10 +6356,10 @@ async function executeNode(
               date1 = configDate ? new Date(configDate) : new Date();
               date2 = new Date(); // Current date as default
             }
-            
+
             const diffUnit = getStringProperty(config, 'unit', 'milliseconds');
             const diff = date2.getTime() - date1.getTime();
-            
+
             switch (diffUnit) {
               case 'milliseconds': result = diff; break;
               case 'seconds': result = Math.floor(diff / 1000); break;
@@ -6379,11 +6380,11 @@ async function executeNode(
             const targetTimezone = getStringProperty(config, 'targetTimezone', timezone);
             const resolvedDateStr = dateTemplate ? replaceTemplates(dateTemplate, input) : '';
             const date = resolvedDateStr ? new Date(resolvedDateStr) : new Date();
-            
+
             if (isNaN(date.getTime())) {
               throw new Error(`Invalid date value: ${resolvedDateStr}`);
             }
-            
+
             // Convert date string in source timezone to target timezone
             result = formatDateInTimezone(date, targetTimezone, 'ISO', locale);
             break;
@@ -6392,11 +6393,11 @@ async function executeNode(
             const dateTemplate = getStringProperty(config, 'date', '');
             const resolvedDateStr = dateTemplate ? replaceTemplates(dateTemplate, input) : '';
             const date = resolvedDateStr ? new Date(resolvedDateStr) : new Date();
-            
+
             if (isNaN(date.getTime())) {
               throw new Error(`Invalid date value: ${resolvedDateStr}`);
             }
-            
+
             try {
               const formatter = new Intl.DateTimeFormat('en-US', {
                 timeZone: timezone,
@@ -6404,12 +6405,12 @@ async function executeNode(
               });
               const parts = formatter.formatToParts(date);
               const tzName = parts.find(p => p.type === 'timeZoneName')?.value || timezone;
-              
+
               // Get timezone offset
               const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
               const tzDate = new Date(date.toLocaleString('en-US', { timeZone: timezone }));
               const offset = (tzDate.getTime() - utcDate.getTime()) / (1000 * 60); // minutes
-              
+
               result = {
                 timezone,
                 timezoneName: tzName,
@@ -6430,7 +6431,7 @@ async function executeNode(
           default:
             throw new Error(`Date & Time: Unknown operation "${operation}"`);
         }
-        
+
         return {
           result,
           operation,
@@ -6446,31 +6447,31 @@ async function executeNode(
       // Math: Mathematical operations
       const operation = getStringProperty(config, 'operation', 'add');
       const inputObj = extractInputObject(input);
-      
+
       console.log(`[MATH] Operation: ${operation}, value1Template: ${getStringProperty(config, 'value1', '0')}, value2Template: ${getStringProperty(config, 'value2', '0')}`);
-      
+
       try {
         let result: number;
-        
+
         // Get value templates from config (can be numbers or template expressions like {{value1}})
         const value1Template = getStringProperty(config, 'value1', '0');
         const value2Template = getStringProperty(config, 'value2', '0');
-        
+
         // Helper function to extract numeric value from input
         const getNumericValue = (template: string, input: unknown): number => {
           console.log(`[MATH] Getting numeric value for template: "${template}"`);
-          
+
           // First try to resolve template
           const resolvedStr = replaceTemplates(template, input);
           console.log(`[MATH] Template "${template}" resolved to: "${resolvedStr}"`);
-          
+
           // Try to parse as number
           const parsed = parseFloat(resolvedStr);
           if (!isNaN(parsed)) {
             console.log(`[MATH] Parsed as number: ${parsed}`);
             return parsed;
           }
-          
+
           // If template resolution didn't work, try direct access
           // Check if input has the property directly
           if (input && typeof input === 'object' && input !== null) {
@@ -6489,7 +6490,7 @@ async function executeNode(
                 return numValue;
               }
             }
-            
+
             // Also check if there's a 'fields' JSON string that needs parsing
             if (inputRecord.fields && typeof inputRecord.fields === 'string') {
               try {
@@ -6509,18 +6510,18 @@ async function executeNode(
               }
             }
           }
-          
+
           console.log(`[MATH] Could not resolve template "${template}", defaulting to 0`);
           return 0;
         };
-        
+
         // Helper function to round to precision
         const precision = Math.max(1, Math.min(20, getNumberProperty(config, 'precision', 10)));
         const roundToPrecision = (value: number): number => {
           const factor = Math.pow(10, precision);
           return Math.round(value * factor) / factor;
         };
-        
+
         // Parse array values if comma-separated or from input array
         const parseArrayValue = (template: string): number[] => {
           const resolvedStr = replaceTemplates(template, input);
@@ -6537,11 +6538,11 @@ async function executeNode(
           }
           return [];
         };
-        
+
         // Declare num1 and num2 outside the if/else to ensure they're in scope
         let num1: number = 0;
         let num2: number = 0;
-        
+
         // Handle array operations (avg, sum)
         if (operation === 'avg' || operation === 'sum') {
           const array = parseArrayValue(value1Template);
@@ -6558,12 +6559,12 @@ async function executeNode(
           num2 = 0;
         } else {
           num1 = getNumericValue(value1Template, input);
-          num2 = operation !== 'abs' && operation !== 'round' && operation !== 'floor' && operation !== 'ceil' && operation !== 'sqrt' 
-            ? getNumericValue(value2Template, input) 
+          num2 = operation !== 'abs' && operation !== 'round' && operation !== 'floor' && operation !== 'ceil' && operation !== 'sqrt'
+            ? getNumericValue(value2Template, input)
             : 0;
-          
+
           console.log(`[MATH] num1: ${num1}, num2: ${num2}, precision: ${precision}`);
-          
+
           switch (operation) {
             case 'add': result = roundToPrecision(num1 + num2); break;
             case 'subtract': result = roundToPrecision(num1 - num2); break;
@@ -6591,21 +6592,21 @@ async function executeNode(
               throw new Error(`Math: Unknown operation "${operation}"`);
           }
         }
-        
+
         console.log(`[MATH] Calculated result: ${result} for operation: ${operation}`);
-        
+
         // Create output object - spread inputObj first, then override with new values
         // This ensures operation and result from THIS node are used, not previous node's
         const output: Record<string, unknown> = {
           ...inputObj,
         };
-        
+
         // Override with this node's operation and result (must come AFTER spread)
         output.result = result;
         output.operation = operation;
         output.input1 = num1;
         output.input2 = num2;
-        
+
         console.log(`[MATH] Returning output with result: ${output.result}, operation: ${output.operation}`);
         return output;
       } catch (error) {
@@ -6618,10 +6619,10 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'hash');
       const inputObj = extractInputObject(input);
       const data = getStringProperty(inputObj, 'data', '') || getStringProperty(inputObj, 'text', '') || String(input);
-      
+
       try {
         let result: string;
-        
+
         switch (operation) {
           case 'hash': {
             const algorithm = getStringProperty(config, 'algorithm', 'SHA-256');
@@ -6634,7 +6635,7 @@ async function executeNode(
               'SHA-1': 'SHA-1',
             };
             const finalAlgo = algoMap[algoName] || 'SHA-256';
-            
+
             const encoder = new TextEncoder();
             const dataBuffer = encoder.encode(data);
             const hashBuffer = await crypto.subtle.digest(finalAlgo as AlgorithmIdentifier, dataBuffer);
@@ -6656,11 +6657,11 @@ async function executeNode(
               'SHA-1': 'HMAC',
             };
             const hmacAlgo = algoMap[algoName] || 'HMAC';
-            
+
             const encoder = new TextEncoder();
             const keyData = encoder.encode(secretKey);
             const messageData = encoder.encode(data);
-            
+
             const key = await crypto.subtle.importKey(
               'raw',
               keyData,
@@ -6668,7 +6669,7 @@ async function executeNode(
               false,
               ['sign']
             );
-            
+
             const signature = await crypto.subtle.sign(hmacAlgo, key, messageData);
             const hashArray = Array.from(new Uint8Array(signature));
             result = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
@@ -6705,7 +6706,7 @@ async function executeNode(
           default:
             throw new Error(`Crypto: Unknown operation "${operation}"`);
         }
-        
+
         return {
           result,
           operation,
@@ -6726,10 +6727,10 @@ async function executeNode(
       if (!webhookUrl || webhookUrl.trim() === '') {
         throw new Error('Microsoft Teams: Webhook URL is required. Get it from Teams channel Connectors.');
       }
-      
+
       const message = replaceTemplates(getStringProperty(config, 'message', ''), input);
       const title = replaceTemplates(getStringProperty(config, 'title', 'Workflow Notification'), input);
-      
+
       try {
         const response = await fetch(webhookUrl, {
           method: 'POST',
@@ -6743,12 +6744,12 @@ async function executeNode(
             text: message
           })
         });
-        
+
         if (!response.ok) {
           const errorText = await response.text().catch(() => 'Unable to read error response');
           throw new Error(`Microsoft Teams: Request failed with status ${response.status}: ${errorText.substring(0, 500)}`);
         }
-        
+
         // Teams webhook returns 200 OK with no body on success
         const inputObj = extractInputObject(input);
         return {
@@ -6767,11 +6768,11 @@ async function executeNode(
       const botToken = getStringProperty(config, 'botToken', '');
       const chatId = getStringProperty(config, 'chatId', '');
       const message = replaceTemplates(getStringProperty(config, 'message', ''), input);
-      
+
       if (!botToken || !chatId) {
         throw new Error('Telegram: Bot Token and Chat ID are required');
       }
-      
+
       try {
         const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
           method: 'POST',
@@ -6782,7 +6783,7 @@ async function executeNode(
             parse_mode: 'HTML'
           })
         });
-        
+
         let data: any;
         try {
           data = await response.json();
@@ -6790,11 +6791,11 @@ async function executeNode(
           const errorText = await response.text().catch(() => 'Unable to read response');
           throw new Error(`Telegram: Invalid JSON response. ${parseError instanceof Error ? parseError.message : String(parseError)}. Response: ${errorText.substring(0, 200)}`);
         }
-        
+
         if (!data || !data.ok) {
           throw new Error(`Telegram API error: ${data?.description || data?.error_code || 'Unknown error'}`);
         }
-        
+
         const inputObj = extractInputObject(input);
         return {
           success: true,
@@ -6812,11 +6813,11 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const to = getStringProperty(config, 'to', '');
       const message = replaceTemplates(getStringProperty(config, 'message', ''), input);
-      
+
       if (!phoneNumberId || !accessToken || !to) {
         throw new Error('WhatsApp Cloud: Phone Number ID, Access Token, and recipient number are required');
       }
-      
+
       try {
         const response = await fetch(`https://graph.facebook.com/v18.0/${phoneNumberId}/messages`, {
           method: 'POST',
@@ -6831,7 +6832,7 @@ async function executeNode(
             text: { body: message }
           })
         });
-        
+
         let data: any;
         try {
           data = await response.json();
@@ -6839,11 +6840,11 @@ async function executeNode(
           const errorText = await response.text().catch(() => 'Unable to read response');
           throw new Error(`WhatsApp: Invalid JSON response. ${parseError instanceof Error ? parseError.message : String(parseError)}. Response: ${errorText.substring(0, 200)}`);
         }
-        
+
         if (data && data.error) {
           throw new Error(`WhatsApp API error: ${data.error.message || data.error.error_user_msg || 'Unknown error'}`);
         }
-        
+
         const inputObj = extractInputObject(input);
         return {
           success: true,
@@ -6862,11 +6863,11 @@ async function executeNode(
       const from = getStringProperty(config, 'from', '');
       const to = getStringProperty(config, 'to', '');
       const message = replaceTemplates(getStringProperty(config, 'message', ''), input);
-      
+
       if (!accountSid || !authToken || !from || !to) {
         throw new Error('Twilio: Account SID, Auth Token, From, and To are required');
       }
-      
+
       try {
         const auth = btoa(`${accountSid}:${authToken}`);
         const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`, {
@@ -6881,7 +6882,7 @@ async function executeNode(
             Body: message
           }).toString()
         });
-        
+
         let data: any;
         try {
           data = await response.json();
@@ -6889,11 +6890,11 @@ async function executeNode(
           const errorText = await response.text().catch(() => 'Unable to read response');
           throw new Error(`Twilio: Invalid JSON response. ${parseError instanceof Error ? parseError.message : String(parseError)}. Response: ${errorText.substring(0, 200)}`);
         }
-        
+
         if (data && (data.error_code || data.code)) {
           throw new Error(`Twilio API error: ${data.message || data.error_message || 'Unknown error'}`);
         }
-        
+
         const inputObj = extractInputObject(input);
         return {
           success: true,
@@ -6914,21 +6915,21 @@ async function executeNode(
       // Read Binary File: Read file from path
       const filePathTemplate = getStringProperty(config, 'filePath', '');
       const maxSize = getNumberProperty(config, 'maxSize', 10 * 1024 * 1024); // 10MB default
-      
+
       if (!filePathTemplate || filePathTemplate.trim() === '') {
         throw new Error('Read Binary File: File path is required');
       }
-      
+
       // Evaluate template variables in file path (e.g., {{path}} from previous node)
       const filePath = replaceTemplates(filePathTemplate, input);
-      
+
       console.log(`[READ_BINARY_FILE] Original path template: "${filePathTemplate}"`);
       console.log(`[READ_BINARY_FILE] Resolved path: "${filePath}"`);
-      
+
       // Sanitize path (prevent directory traversal)
       // Keep absolute paths intact, especially /tmp/ paths
       let sanitizedPath = filePath.replace(/\.\./g, '');
-      
+
       // If path doesn't start with /tmp/ or /, normalize it
       // Match the same logic as Write Binary File
       if (!sanitizedPath.startsWith('/tmp/') && !sanitizedPath.startsWith('tmp/') && !sanitizedPath.startsWith('/')) {
@@ -6940,40 +6941,40 @@ async function executeNode(
         sanitizedPath = '/' + sanitizedPath;
       }
       // If it already starts with /tmp/ or another absolute path, keep it as is
-      
+
       console.log(`[READ_BINARY_FILE] Final sanitized path: "${sanitizedPath}"`);
-      
+
       try {
         // Check if file exists first
         let fileData: Uint8Array | null = null;
         try {
           const stat = await Deno.stat(sanitizedPath);
           console.log(`[READ_BINARY_FILE] File exists: ${stat.isFile}, size: ${stat.size}`);
-          
+
           fileData = await Deno.readFile(sanitizedPath);
         } catch (statError) {
           console.error(`[READ_BINARY_FILE] File stat/read failed:`, statError);
-          
+
           // Fallback: Check if previous node (Write Binary File) passed the content
           const inputObj = input as Record<string, unknown>;
-          
+
           // Check if we have content from Write Binary File output
           const hasContent = inputObj.content && typeof inputObj.content === 'string';
           const inputPath = inputObj.path ? String(inputObj.path).trim() : '';
           const pathMatches = inputPath && (
-            inputPath === sanitizedPath || 
+            inputPath === sanitizedPath ||
             inputPath === filePath ||
             sanitizedPath.includes(inputPath) ||
             inputPath.includes(sanitizedPath)
           );
-          
+
           console.log(`[READ_BINARY_FILE] Fallback check: hasContent=${hasContent}, inputPath="${inputPath}", sanitizedPath="${sanitizedPath}", pathMatches=${pathMatches}`);
-          
+
           // If the previous node was Write Binary File and we have the content in input
           if (hasContent && (pathMatches || !inputPath)) {
             console.log(`[READ_BINARY_FILE] File not found on filesystem, but content available from Write Binary File output`);
             console.log(`[READ_BINARY_FILE] Using content from previous node output`);
-            
+
             // Decode the base64 content from Write Binary File output
             try {
               const binaryString = atob(inputObj.content as string);
@@ -7014,18 +7015,18 @@ async function executeNode(
             }
           }
         }
-        
+
         if (!fileData) {
           throw new Error(`Read Binary File: Could not read file data`);
         }
-        
+
         if (fileData.length > maxSize) {
           throw new Error(`Read Binary File: File size ${fileData.length} exceeds limit ${maxSize}`);
         }
-        
+
         // Convert to base64 for JSON transmission
         const base64 = btoa(String.fromCharCode(...fileData));
-        
+
         const inputObj = extractInputObject(input);
         return {
           content: base64,
@@ -7046,19 +7047,19 @@ async function executeNode(
       // Write Binary File: Write file to path
       const filePath = getStringProperty(config, 'filePath', '');
       const content = getStringProperty(config, 'content', '');
-      
+
       if (!filePath || filePath.trim() === '') {
         throw new Error('Write Binary File: File path is required');
       }
-      
+
       if (!content || content.trim() === '') {
         throw new Error('Write Binary File: Content is required');
       }
-      
+
       // Sanitize path (prevent directory traversal)
       // In Supabase Edge Functions, use /tmp (absolute path) for writable files
       let sanitizedPath = filePath.replace(/\.\./g, '');
-      
+
       // Ensure we're using /tmp (absolute path) for writable files
       // Supabase Edge Functions may only allow writes to /tmp
       if (!sanitizedPath.startsWith('/tmp/') && !sanitizedPath.startsWith('tmp/')) {
@@ -7073,7 +7074,7 @@ async function executeNode(
         const filename = sanitizedPath.split('/').pop() || 'file.txt';
         sanitizedPath = `/tmp/${filename}`;
       }
-      
+
       try {
         // Ensure parent directory exists
         const dirPath = sanitizedPath.split('/').slice(0, -1).join('/');
@@ -7098,7 +7099,7 @@ async function executeNode(
             }
           }
         }
-        
+
         // Decode base64 content
         let binaryString: string;
         try {
@@ -7106,27 +7107,27 @@ async function executeNode(
         } catch (decodeError) {
           throw new Error(`Invalid base64 content: ${decodeError instanceof Error ? decodeError.message : String(decodeError)}`);
         }
-        
+
         const bytes = new Uint8Array(binaryString.length);
         for (let i = 0; i < binaryString.length; i++) {
           bytes[i] = binaryString.charCodeAt(i);
         }
-        
+
         // Write file
         try {
           // Check if Deno.writeFile is available
           if (typeof Deno.writeFile !== 'function') {
             throw new Error('Deno.writeFile is not available in this runtime. File writes may not be supported in Supabase Edge Functions.');
           }
-          
+
           // Log for debugging
           console.log(`Attempting to write file: ${sanitizedPath}, size: ${bytes.length} bytes`);
           console.log(`Deno.writeFile available: ${typeof Deno.writeFile}`);
-          
+
           // Try writing the file - use absolute path /tmp/
           await Deno.writeFile(sanitizedPath, bytes, { create: true });
           console.log(`Successfully wrote file: ${sanitizedPath}`);
-          
+
           // Verify file was written by checking if it exists
           try {
             const verifyStat = await Deno.stat(sanitizedPath);
@@ -7143,7 +7144,7 @@ async function executeNode(
             dirPath: dirPath,
             fullError: writeError
           });
-          
+
           // Check for specific error patterns
           if (errorMsg.includes('entity not found') || errorMsg.includes('writefile')) {
             // This suggests Deno.writeFile might not be available in Supabase Edge Functions
@@ -7156,11 +7157,11 @@ async function executeNode(
             throw new Error(`Write failed: ${errorMsg}`);
           }
         }
-        
+
         // Also include the content as base64 in output for downstream nodes
         // This allows Read Binary File to use it directly if filesystem access fails
         const contentBase64 = btoa(String.fromCharCode(...bytes));
-        
+
         const inputObj = extractInputObject(input);
         return {
           success: true,
@@ -7183,7 +7184,7 @@ async function executeNode(
       const confidenceRequired = getBooleanProperty(config, 'confidenceRequired', false);
 
       let fileObj: { name: string; type: string; binary: string } | null = null;
-      
+
       if (fileConfig) {
         if (typeof fileConfig === 'string') {
           try {
@@ -7216,7 +7217,7 @@ async function executeNode(
       // In a real implementation, this would use an OCR service (Tesseract, Google Vision API, etc.)
       // For now, we simulate OCR extraction
       // Note: Actual OCR requires external service integration
-      
+
       const fileName = fileObj.name || 'document';
       const binaryData = fileObj.binary;
 
@@ -7247,7 +7248,7 @@ async function executeNode(
       const experienceCalculation = getBooleanProperty(config, 'experienceCalculation', true);
 
       let fileObj: { name: string; type: string; binary: string } | null = null;
-      
+
       if (fileConfig) {
         if (typeof fileConfig === 'string') {
           try {
@@ -7308,7 +7309,7 @@ async function executeNode(
       const taxDetection = getBooleanProperty(config, 'taxDetection', true);
 
       let fileObj: { name: string; type: string; binary: string } | null = null;
-      
+
       if (fileConfig) {
         if (typeof fileConfig === 'string') {
           try {
@@ -7370,7 +7371,7 @@ async function executeNode(
       }
 
       let availableClasses: string[] = [];
-      
+
       if (availableClassesConfig) {
         if (typeof availableClassesConfig === 'string') {
           try {
@@ -7435,7 +7436,7 @@ async function executeNode(
       const fileConfig = config.file;
 
       let fileObj: { name: string; type: string; size: number; binary: string } | null = null;
-      
+
       if (fileConfig) {
         if (typeof fileConfig === 'string') {
           try {
@@ -7528,57 +7529,57 @@ async function executeNode(
       const maxItems = getNumberProperty(config, 'maxItems', 10);
       const detectDuplicates = getBooleanProperty(config, 'detectDuplicates', true);
       const timeout = getNumberProperty(config, 'timeout', 30000);
-      
+
       if (!feedUrl || feedUrl.trim() === '') {
         throw new Error('RSS Feed Read: Feed URL is required');
       }
-      
+
       validateURL(feedUrl, 'feed URL', 'RSS Feed Read');
-      
+
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeout);
-        
+
         const response = await fetch(feedUrl, { signal: controller.signal });
         clearTimeout(timeoutId);
-        
+
         if (!response.ok) {
           throw new Error(`RSS Feed Read: HTTP ${response.status} ${response.statusText}`);
         }
-        
+
         const xmlText = await response.text();
-        
+
         // Safe XML parsing with basic XXE protection (remove DOCTYPE declarations)
         const safeXmlText = xmlText.replace(/<!DOCTYPE[^>]*>/gi, '').replace(/<!ENTITY[^>]*>/gi, '');
-        
+
         // Parse RSS/Atom feed items
         const items: Array<Record<string, unknown>> = [];
         const seenGuids = new Set<string>();
-        
+
         // Support both RSS (<item>) and Atom (<entry>)
         const itemRegex = /<(?:item|entry)[^>]*>([\s\S]*?)<\/(?:item|entry)>/gi;
         let match;
         let count = 0;
-        
+
         while ((match = itemRegex.exec(safeXmlText)) !== null && count < maxItems) {
           const itemXml = match[1];
-          
+
           // Extract common fields (RSS and Atom)
           const titleMatch = itemXml.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i);
           const linkMatch = itemXml.match(/<link[^>]*(?:href=['"]([^'"]+)['"]|>([^<]+)<\/link>)/i) || itemXml.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
           const descriptionMatch = itemXml.match(/<(?:description|summary|content)[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/(?:description|summary|content)>/i);
           const pubDateMatch = itemXml.match(/<(?:pubDate|published|updated)[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated)>/i);
           const guidMatch = itemXml.match(/<(?:guid|id)[^>]*>([\s\S]*?)<\/(?:guid|id)>/i);
-          
+
           const guid = guidMatch ? guidMatch[1].trim() : (linkMatch ? (linkMatch[1] || linkMatch[2] || '').trim() : '');
           const link = linkMatch ? (linkMatch[1] || linkMatch[2] || '').trim() : '';
-          
+
           // Duplicate detection
           if (detectDuplicates && guid && seenGuids.has(guid)) {
             continue;
           }
           if (guid) seenGuids.add(guid);
-          
+
           const item: Record<string, unknown> = {
             title: titleMatch ? titleMatch[1].replace(/<!\[CDATA\[|\]\]>/g, '').trim() : '',
             link: link,
@@ -7586,11 +7587,11 @@ async function executeNode(
             pubDate: pubDateMatch ? pubDateMatch[1].trim() : '',
             guid: guid
           };
-          
+
           items.push(item);
           count++;
         }
-        
+
         const inputObj = extractInputObject(input);
         return {
           items,
@@ -7615,9 +7616,9 @@ async function executeNode(
       const stripScripts = getBooleanProperty(config, 'stripScripts', true);
       const extractText = getBooleanProperty(config, 'extractText', false);
       const maxSize = getNumberProperty(config, 'maxSize', 10485760); // 10MB default
-      
+
       let html: string;
-      
+
       if (htmlConfig && htmlConfig.trim() !== '') {
         html = htmlConfig;
       } else {
@@ -7631,16 +7632,16 @@ async function executeNode(
           html = String(inputData || '');
         }
       }
-      
+
       if (!html || html.trim() === '') {
         throw new Error('HTML Extract: HTML content is required. Provide HTML in config or input data.');
       }
-      
+
       // Check size limit
       if (html.length > maxSize) {
         throw new Error(`HTML Extract: HTML content exceeds maximum size of ${maxSize} bytes`);
       }
-      
+
       // Sanitize HTML: Remove scripts and styles if requested
       if (sanitize || stripScripts) {
         // Remove script tags and their content
@@ -7649,7 +7650,7 @@ async function executeNode(
           html = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '');
           html = html.replace(/on\w+\s*=\s*["'][^"']*["']/gi, ''); // Remove event handlers
         }
-        
+
         // Basic sanitization: Remove potentially dangerous tags
         if (sanitize) {
           html = html.replace(/<iframe[^>]*>[\s\S]*?<\/iframe>/gi, '');
@@ -7657,7 +7658,7 @@ async function executeNode(
           html = html.replace(/<embed[^>]*>/gi, '');
         }
       }
-      
+
       if (!selector || selector.trim() === '') {
         // Return sanitized HTML if no selector
         const sanitizedHtml = extractText ? html.replace(/<[^>]+>/g, '').trim() : html;
@@ -7669,7 +7670,7 @@ async function executeNode(
           ...inputObj
         };
       }
-      
+
       // Basic HTML extraction using regex (simple implementation)
       // Note: For production, consider using a proper HTML parser library
       try {
@@ -7690,13 +7691,13 @@ async function executeNode(
           // Tag name selector
           regex = new RegExp(`<${selector}[^>]*>([\\s\\S]*?)<\\/${selector}>`, 'gi');
         }
-        
+
         const matches = html.match(regex) || [];
         const extracted = matches.map(match => {
           const content = extractText ? match.replace(/<[^>]+>/g, '').trim() : match;
           return content;
         });
-        
+
         const inputObj = extractInputObject(input);
         return {
           html: extractText ? html.replace(/<[^>]+>/g, '').trim() : html,
@@ -7717,9 +7718,9 @@ async function executeNode(
       const xmlConfig = getStringProperty(config, 'xml', '');
       const safeMode = getBooleanProperty(config, 'safeMode', true);
       const maxSize = getNumberProperty(config, 'maxSize', 10485760); // 10MB default
-      
+
       let xmlContent: string;
-      
+
       if (xmlConfig && xmlConfig.trim() !== '') {
         xmlContent = xmlConfig;
       } else {
@@ -7733,16 +7734,16 @@ async function executeNode(
           xmlContent = String(inputData || '');
         }
       }
-      
+
       if (!xmlContent || xmlContent.trim() === '') {
         throw new Error('XML: XML content is required. Provide XML in config or input data.');
       }
-      
+
       // Check size limit
       if (xmlContent.length > maxSize) {
         throw new Error(`XML: XML content exceeds maximum size of ${maxSize} bytes`);
       }
-      
+
       // XXE Protection: Remove DOCTYPE declarations and entity definitions
       if (safeMode) {
         xmlContent = xmlContent.replace(/<!DOCTYPE[^>]*>/gi, '');
@@ -7755,7 +7756,7 @@ async function executeNode(
           return allowedEntities.includes(entityName) ? match : '';
         });
       }
-      
+
       try {
         if (operation === 'parse') {
           // Simple XML parsing (basic implementation)
@@ -7763,7 +7764,7 @@ async function executeNode(
           const result: Record<string, unknown> = {};
           const tagRegex = /<([^>\s]+)[^>]*>([\s\S]*?)<\/\1>/g;
           let match;
-          
+
           while ((match = tagRegex.exec(xmlContent)) !== null) {
             const tagName = match[1];
             const tagContent = match[2].trim();
@@ -7771,7 +7772,7 @@ async function executeNode(
             const cleanContent = tagContent.replace(/<!\[CDATA\[|\]\]>/g, '');
             result[tagName] = cleanContent;
           }
-          
+
           const inputObj = extractInputObject(input);
           return {
             parsed: result,
@@ -7784,12 +7785,12 @@ async function executeNode(
           if (!xpath) {
             throw new Error('XML: XPath expression required for extract operation');
           }
-          
+
           // Simplified XPath extraction (basic implementation)
           // Note: For production, use a proper XPath library
           const parts = xpath.split('/').filter(p => p.trim() !== '');
           let currentContent = xmlContent;
-          
+
           for (const part of parts) {
             const tagRegex = new RegExp(`<${part}[^>]*>([\\s\\S]*?)<\\/${part}>`, 'i');
             const match = currentContent.match(tagRegex);
@@ -7799,7 +7800,7 @@ async function executeNode(
               throw new Error(`XML: XPath element "${part}" not found`);
             }
           }
-          
+
           const inputObj = extractInputObject(input);
           return {
             extracted: currentContent,
@@ -7814,11 +7815,11 @@ async function executeNode(
           let match;
           let isValid = true;
           let errorMessage = '';
-          
+
           while ((match = tagRegex.exec(xmlContent)) !== null) {
             const fullTag = match[0];
             const tagName = match[1];
-            
+
             if (fullTag.startsWith('</')) {
               // Closing tag
               if (openTags.length === 0 || openTags[openTags.length - 1] !== tagName) {
@@ -7832,12 +7833,12 @@ async function executeNode(
               openTags.push(tagName);
             }
           }
-          
+
           if (isValid && openTags.length > 0) {
             isValid = false;
             errorMessage = `Unclosed tags: ${openTags.join(', ')}`;
           }
-          
+
           const inputObj = extractInputObject(input);
           return {
             valid: isValid,
@@ -7846,7 +7847,7 @@ async function executeNode(
             ...inputObj
           };
         }
-        
+
         throw new Error(`XML: Unknown operation "${operation}"`);
       } catch (error) {
         throw new Error(`XML: Operation failed. ${error instanceof Error ? error.message : String(error)}`);
@@ -7858,9 +7859,9 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'extractText');
       const pdfUrl = getStringProperty(config, 'pdfUrl', '');
       const maxSize = getNumberProperty(config, 'maxSize', 10485760); // 10MB default
-      
+
       let pdfData: Uint8Array;
-      
+
       try {
         if (!pdfUrl || pdfUrl.trim() === '') {
           // Try to get PDF from input
@@ -7898,14 +7899,14 @@ async function executeNode(
           const arrayBuffer = await response.arrayBuffer();
           pdfData = new Uint8Array(arrayBuffer);
         }
-        
+
         // Check size limit
         if (pdfData.length > maxSize) {
           throw new Error(`PDF: PDF file exceeds maximum size of ${maxSize} bytes`);
         }
-        
+
         const inputObj = extractInputObject(input);
-        
+
         if (operation === 'extractText') {
           // Note: PDF text extraction requires a PDF parsing library
           // For Deno Edge Functions, this would typically require an external service
@@ -7916,12 +7917,12 @@ async function executeNode(
           // PDF files start with %PDF- and contain metadata in the header
           const pdfString = new TextDecoder('utf-8', { fatal: false }).decode(pdfData.slice(0, 1024));
           const versionMatch = pdfString.match(/%PDF-(\d+\.\d+)/);
-          
+
           const metadata: Record<string, unknown> = {
             size: pdfData.length,
             version: versionMatch ? versionMatch[1] : 'unknown',
           };
-          
+
           return {
             metadata,
             size: pdfData.length,
@@ -7942,7 +7943,7 @@ async function executeNode(
       const imageUrl = getStringProperty(config, 'imageUrl', '');
       const maxSize = getNumberProperty(config, 'maxSize', 10485760); // 10MB default
       const preserveMetadata = getBooleanProperty(config, 'preserveMetadata', true);
-      
+
       try {
         if (!imageUrl || imageUrl.trim() === '') {
           // Try to get image from input
@@ -7954,7 +7955,7 @@ async function executeNode(
             throw new Error('Image Manipulation: Image URL or base64-encoded image data is required');
           }
         }
-        
+
         // Note: Image manipulation requires image processing libraries
         // For Deno Edge Functions, this would typically require:
         // - Canvas API (not available in Edge Functions)
@@ -7977,7 +7978,7 @@ async function executeNode(
       const bucket = getStringProperty(config, 'bucket', '');
       const operation = getStringProperty(config, 'operation', 'get');
       const key = getStringProperty(config, 'key', '');
-      
+
       if (!accessKeyId || !secretAccessKey || !bucket) {
         throw new Error('AWS S3: Access Key ID, Secret Access Key, and Bucket are required');
       }
@@ -7997,7 +7998,7 @@ async function executeNode(
       const password = getStringProperty(config, 'password', '');
       const operation = getStringProperty(config, 'operation', 'get');
       const remotePath = getStringProperty(config, 'remotePath', '');
-      
+
       if (!host || !username || !password || !remotePath) {
         throw new Error('FTP: Host, Username, Password, and Remote Path are required');
       }
@@ -8015,7 +8016,7 @@ async function executeNode(
       const privateKey = getStringProperty(config, 'privateKey', '');
       const operation = getStringProperty(config, 'operation', 'get');
       const remotePath = getStringProperty(config, 'remotePath', '');
-      
+
       if (!host || !username || (!password && !privateKey) || !remotePath) {
         throw new Error('SFTP: Host, Username, Password/Private Key, and Remote Path are required');
       }
@@ -8032,7 +8033,7 @@ async function executeNode(
       const fileName = getStringProperty(config, 'fileName', '');
       const content = getStringProperty(config, 'content', '');
       const folderId = getStringProperty(config, 'folderId', '');
-      
+
       if (!accessToken) {
         throw new Error('Google Drive: Access Token is required');
       }
@@ -8040,7 +8041,7 @@ async function executeNode(
       try {
         if (operation === 'read') {
           if (!fileId) throw new Error('Google Drive: File ID is required for read operation');
-          
+
           const response = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
             headers: {
               'Authorization': `Bearer ${accessToken}`,
@@ -8078,7 +8079,7 @@ async function executeNode(
         } else if (operation === 'list') {
           const query = folderId ? `'${folderId}' in parents` : '';
           const url = `https://www.googleapis.com/drive/v3/files?${query ? `q=${encodeURIComponent(query)}&` : ''}fields=files(id,name,mimeType,size)`;
-          
+
           const response = await fetch(url, {
             headers: {
               'Authorization': `Bearer ${accessToken}`,
@@ -8093,7 +8094,7 @@ async function executeNode(
           return { files: data.files || [], count: data.files?.length || 0 };
         } else if (operation === 'delete') {
           if (!fileId) throw new Error('Google Drive: File ID is required for delete operation');
-          
+
           const response = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
             method: 'DELETE',
             headers: {
@@ -8120,7 +8121,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'read');
       const path = getStringProperty(config, 'path', '');
       const content = getStringProperty(config, 'content', '');
-      
+
       if (!accessToken || !path) {
         throw new Error('Dropbox: Access Token and Path are required');
       }
@@ -8143,7 +8144,7 @@ async function executeNode(
           return { content: text, size: data.byteLength, path };
         } else if (operation === 'upload') {
           if (!content) throw new Error('Dropbox: Content is required for upload operation');
-          
+
           const response = await fetch('https://content.dropboxapi.com/2/files/upload', {
             method: 'POST',
             headers: {
@@ -8211,19 +8212,19 @@ async function executeNode(
       const path = getStringProperty(config, 'path', '');
       const fileName = getStringProperty(config, 'fileName', '');
       const content = getStringProperty(config, 'content', '');
-      
+
       if (!accessToken) {
         throw new Error('OneDrive: Access Token is required');
       }
 
       try {
         const baseUrl = 'https://graph.microsoft.com/v1.0/me/drive';
-        
+
         if (operation === 'read') {
-          const endpoint = fileId 
+          const endpoint = fileId
             ? `${baseUrl}/items/${fileId}/content`
             : `${baseUrl}/root:${path}:/content`;
-          
+
           const response = await fetch(endpoint, {
             headers: {
               'Authorization': `Bearer ${accessToken}`,
@@ -8273,10 +8274,10 @@ async function executeNode(
           const data = await response.json();
           return { files: data.value || [], count: data.value?.length || 0 };
         } else if (operation === 'delete') {
-          const endpoint = fileId 
+          const endpoint = fileId
             ? `${baseUrl}/items/${fileId}`
             : `${baseUrl}/root:${path}:`;
-          
+
           const response = await fetch(endpoint, {
             method: 'DELETE',
             headers: {
@@ -8305,7 +8306,7 @@ async function executeNode(
       const fileName = getStringProperty(config, 'fileName', '');
       const content = getStringProperty(config, 'content', '');
       const folderId = getStringProperty(config, 'folderId', '0');
-      
+
       if (!accessToken) {
         throw new Error('Box: Access Token is required');
       }
@@ -8313,7 +8314,7 @@ async function executeNode(
       try {
         if (operation === 'read') {
           if (!fileId) throw new Error('Box: File ID is required for read operation');
-          
+
           const response = await fetch(`https://api.box.com/2.0/files/${fileId}/content`, {
             headers: {
               'Authorization': `Bearer ${accessToken}`,
@@ -8367,7 +8368,7 @@ async function executeNode(
           return { files: data.entries || [], count: data.entries?.length || 0 };
         } else if (operation === 'delete') {
           if (!fileId) throw new Error('Box: File ID is required for delete operation');
-          
+
           const response = await fetch(`https://api.box.com/2.0/files/${fileId}`, {
             method: 'DELETE',
             headers: {
@@ -8397,7 +8398,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get');
       const key = getStringProperty(config, 'key', '');
       const useSSL = getBooleanProperty(config, 'useSSL', false);
-      
+
       if (!endpoint || !accessKey || !secretKey || !bucket) {
         throw new Error('MinIO: Endpoint, Access Key, Secret Key, and Bucket are required');
       }
@@ -8412,7 +8413,7 @@ async function executeNode(
       const apiKey = getStringProperty(config, 'apiKey', '');
       const indexName = getStringProperty(config, 'indexName', '');
       const operation = getStringProperty(config, 'operation', 'upsert');
-      
+
       if (!apiKey || !indexName) {
         throw new Error('Vector Store: API Key and Index Name are required');
       }
@@ -8420,15 +8421,15 @@ async function executeNode(
       try {
         if (provider === 'pinecone') {
           const baseUrl = `https://${indexName}-${apiKey.substring(0, 8)}.svc.pinecone.io`;
-          
+
           if (operation === 'upsert') {
             const vectorsStr = getStringProperty(config, 'vectors', '[]');
             const vectors = parseJSONSafe(vectorsStr, 'vectors') as Array<Record<string, unknown>>;
-            
+
             if (!Array.isArray(vectors) || vectors.length === 0) {
               throw new Error('Vector Store: Vectors array is required for upsert operation');
             }
-            
+
             const response = await fetch(`${baseUrl}/vectors/upsert`, {
               method: 'POST',
               headers: {
@@ -8437,21 +8438,21 @@ async function executeNode(
               },
               body: JSON.stringify({ vectors }),
             });
-            
+
             if (!response.ok) {
               throw new Error(`Vector Store Upsert failed: ${response.status} - ${await response.text()}`);
             }
-            
+
             const data = await response.json();
             return { success: true, upsertedCount: data.upsertedCount || vectors.length };
           } else if (operation === 'query') {
             const queryVectorStr = getStringProperty(config, 'queryVector', '{}');
             const queryVector = parseJSONSafe(queryVectorStr, 'queryVector') as Record<string, unknown>;
-            
+
             if (!queryVector.vector || !Array.isArray(queryVector.vector)) {
               throw new Error('Vector Store: Query vector is required for query operation');
             }
-            
+
             const response = await fetch(`${baseUrl}/query`, {
               method: 'POST',
               headers: {
@@ -8464,21 +8465,21 @@ async function executeNode(
                 includeMetadata: queryVector.includeMetadata !== false,
               }),
             });
-            
+
             if (!response.ok) {
               throw new Error(`Vector Store Query failed: ${response.status} - ${await response.text()}`);
             }
-            
+
             const data = await response.json();
             return { matches: data.matches || [], count: data.matches?.length || 0 };
           } else if (operation === 'delete') {
             const idsStr = getStringProperty(config, 'ids', '[]');
             const ids = parseJSONSafe(idsStr, 'ids') as string[];
-            
+
             if (!Array.isArray(ids) || ids.length === 0) {
               throw new Error('Vector Store: IDs array is required for delete operation');
             }
-            
+
             const response = await fetch(`${baseUrl}/vectors/delete`, {
               method: 'POST',
               headers: {
@@ -8487,11 +8488,11 @@ async function executeNode(
               },
               body: JSON.stringify({ ids }),
             });
-            
+
             if (!response.ok) {
               throw new Error(`Vector Store Delete failed: ${response.status} - ${await response.text()}`);
             }
-            
+
             return { success: true, deletedCount: ids.length };
           } else {
             throw new Error(`Vector Store: Unknown operation: ${operation}`);
@@ -8500,21 +8501,21 @@ async function executeNode(
           // Supabase pgvector - use Supabase database
           const supabaseUrl = Deno.env.get("SUPABASE_URL");
           const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-          
+
           if (!supabaseUrl || !supabaseKey) {
             throw new Error('Vector Store: Supabase configuration not available');
           }
-          
+
           const supabaseClient = createClient(supabaseUrl, supabaseKey);
-          
+
           if (operation === 'upsert') {
             const vectorsStr = getStringProperty(config, 'vectors', '[]');
             const vectors = parseJSONSafe(vectorsStr, 'vectors') as Array<Record<string, unknown>>;
-            
+
             if (!Array.isArray(vectors) || vectors.length === 0) {
               throw new Error('Vector Store: Vectors array is required for upsert operation');
             }
-            
+
             // Insert/update vectors in the index table
             const { data, error } = await supabaseClient
               .from(indexName)
@@ -8523,17 +8524,17 @@ async function executeNode(
                 embedding: v.values || v.vector,
                 metadata: v.metadata || {},
               })));
-            
+
             if (error) throw error;
             return { success: true, upsertedCount: vectors.length };
           } else if (operation === 'query') {
             const queryVectorStr = getStringProperty(config, 'queryVector', '{}');
             const queryVector = parseJSONSafe(queryVectorStr, 'queryVector') as Record<string, unknown>;
-            
+
             if (!queryVector.vector || !Array.isArray(queryVector.vector)) {
               throw new Error('Vector Store: Query vector is required for query operation');
             }
-            
+
             // Use pgvector similarity search via RPC or direct query
             const topK = (queryVector.topK as number) || 5;
             const { data, error } = await supabaseClient.rpc('match_documents', {
@@ -8541,7 +8542,7 @@ async function executeNode(
               match_threshold: 0.7,
               match_count: topK,
             });
-            
+
             if (error) throw error;
             return { matches: data || [], count: data?.length || 0 };
           } else {
@@ -8562,17 +8563,17 @@ async function executeNode(
       const model = getStringProperty(config, 'model', 'gpt-4o');
       const prompt = getStringProperty(config, 'prompt', 'You are a helpful assistant.');
       const temperature = (config.temperature as number) || 0.7;
-      
+
       if (!apiKey) {
         throw new Error('Chat Model: API Key is required');
       }
 
       // Extract message from input
-      const userMessage = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.message as string || 
-          (input as Record<string, unknown>)?.text as string || 
-          JSON.stringify(input);
+      const userMessage = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.message as string ||
+        (input as Record<string, unknown>)?.text as string ||
+        JSON.stringify(input);
 
       const messages: Array<{ role: string; content: string }> = [
         { role: 'system', content: prompt },
@@ -8659,13 +8660,13 @@ async function executeNode(
           const endpoint = getStringProperty(config, 'endpoint', '');
           const deploymentName = getStringProperty(config, 'deploymentName', '');
           const apiVersion = '2024-02-15-preview';
-          
+
           if (!endpoint || !deploymentName) {
             throw new Error('Chat Model: Endpoint and Deployment Name are required for Azure provider');
           }
 
           const url = `${endpoint.replace(/\/$/, '')}/openai/deployments/${deploymentName}/chat/completions?api-version=${apiVersion}`;
-          
+
           const response = await fetch(url, {
             method: 'POST',
             headers: {
@@ -8702,53 +8703,53 @@ async function executeNode(
       const toolsStr = getStringProperty(config, 'tools', '[]');
       const maxIterations = getNumberProperty(config, 'maxIterations', 5);
       const temperature = (config.temperature as number) || 0.7;
-      
+
       // Log raw config for debugging
       console.log(`AI Agent: Raw config.model = "${config.model}", typeof = ${typeof config.model}`);
       console.log(`AI Agent: Raw config.apiKey prefix = "${(config.apiKey as string)?.substring(0, 10) || 'MISSING'}..."`);
-      
+
       if (!apiKey) {
         throw new Error('AI Agent: API Key is required');
       }
-      
+
       if (!model || model.trim() === '') {
         throw new Error(`AI Agent: Model is required. Current model value: "${model}". Please select a model in the node properties.`);
       }
 
       const tools = parseJSONSafe(toolsStr, 'tools') as Array<Record<string, unknown>>;
-      
+
       // Extract task from input
-      const task = typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.task as string || 
-          (input as Record<string, unknown>)?.message as string || 
-          JSON.stringify(input);
+      const task = typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.task as string ||
+        (input as Record<string, unknown>)?.message as string ||
+        JSON.stringify(input);
 
       // STRICT PROVIDER RESOLUTION - NO FALLBACKS, NO DEFAULTS
       function resolveProviderFromModel(modelName: string): 'openai' | 'claude' | 'gemini' {
         const modelLower = modelName.toLowerCase().trim();
-        
+
         // Log for debugging
         console.log(`AI Agent: Resolving provider for model: "${modelName}" (lowercase: "${modelLower}")`);
-        
+
         // HARD MATCH: Check for Gemini FIRST (most specific)
         if (modelLower.includes('gemini')) {
           console.log(`AI Agent: Detected GEMINI provider from model: ${modelName}`);
           return 'gemini';
         }
-        
+
         // Check for Claude
         if (modelLower.includes('claude')) {
           console.log(`AI Agent: Detected CLAUDE provider from model: ${modelName}`);
           return 'claude';
         }
-        
+
         // Check for OpenAI (gpt-)
         if (modelLower.startsWith('gpt-')) {
           console.log(`AI Agent: Detected OPENAI provider from model: ${modelName}`);
           return 'openai';
         }
-        
+
         // NO FALLBACK - THROW ERROR IF UNKNOWN
         throw new Error(`AI Agent: Unknown model provider for model "${modelName}". Model must start with "gpt-", contain "gemini", or contain "claude".`);
       }
@@ -8769,17 +8770,17 @@ async function executeNode(
       // Resolve provider from model - HARD STOP if unknown
       console.log(`AI Agent: Starting provider resolution. Model from config: "${model}", API Key prefix: "${apiKey.substring(0, 10)}..."`);
       const provider = resolveProviderFromModel(model);
-      
+
       // HARD FAIL: Provider must match API key
       assertProviderKey(provider, apiKey);
-      
+
       console.log(`AI Agent: FINAL RESOLUTION - Provider=${provider}, Model=${model}, KeyPrefix=${apiKey.substring(0, 10)}...`);
-      
+
       // CRITICAL SAFETY CHECK: If provider is Gemini but API key is OpenAI format, throw error
       if (provider === 'gemini' && apiKey.startsWith('sk-')) {
         throw new Error(`AI Agent: CRITICAL ERROR - Provider detected as 'gemini' but API key is OpenAI format (starts with sk-). Model: "${model}", Key: "${apiKey.substring(0, 15)}..."`);
       }
-      
+
       // CRITICAL SAFETY CHECK: If provider is OpenAI but API key is Gemini format, throw error
       if (provider === 'openai' && apiKey.toUpperCase().startsWith('AIZA')) {
         throw new Error(`AI Agent: CRITICAL ERROR - Provider detected as 'openai' but API key is Gemini format (starts with AIza). Model: "${model}", Key: "${apiKey.substring(0, 15)}..."`);
@@ -8793,12 +8794,12 @@ async function executeNode(
         // GEMINI EXECUTION - COMPLETELY ISOLATED
         if (provider === 'gemini') {
           console.log(`AI Agent: ENTERING GEMINI EXECUTION BLOCK`);
-          
+
           // Triple-check: This should NEVER happen if provider is gemini
           if (apiKey.startsWith('sk-')) {
             throw new Error(`AI Agent: FATAL ERROR - In Gemini block but API key is OpenAI format! Model: "${model}", Key: "${apiKey.substring(0, 15)}..."`);
           }
-          
+
           if (!apiKey.toUpperCase().startsWith('AIZA')) {
             throw new Error(`AI Agent: Gemini API key missing or invalid. Expected key starting with AIza, got: "${apiKey.substring(0, 15)}..."`);
           }
@@ -8809,19 +8810,19 @@ async function executeNode(
             { role: 'system', content: systemPrompt },
             { role: 'user', content: task }
           ];
-          
+
           console.log(`AI Agent: Calling Gemini API for model ${model} with Gemini key ${apiKey.substring(0, 10)}...`);
           const response = await llmAdapter.chat('gemini', messages, {
             model,
             temperature,
             apiKey,
           });
-          
+
           console.log(`AI Agent: Gemini API call successful. Response length: ${response.content?.length || 0}`);
           finalResponse = response.content || '';
           iterations = 1;
 
-        // CLAUDE EXECUTION - COMPLETELY ISOLATED
+          // CLAUDE EXECUTION - COMPLETELY ISOLATED
         } else if (provider === 'claude') {
           if (!apiKey.startsWith('sk-ant-')) {
             throw new Error('AI Agent: Claude API key missing or invalid');
@@ -8833,26 +8834,26 @@ async function executeNode(
             { role: 'system', content: systemPrompt },
             { role: 'user', content: task }
           ];
-          
+
           console.log(`AI Agent: Calling Claude API for model ${model}`);
           const response = await llmAdapter.chat('claude', messages, {
             model,
             temperature,
             apiKey,
           });
-          
+
           finalResponse = response.content || '';
           iterations = 1;
 
-        // OPENAI EXECUTION - COMPLETELY ISOLATED
+          // OPENAI EXECUTION - COMPLETELY ISOLATED
         } else if (provider === 'openai') {
           console.log(`AI Agent: ENTERING OPENAI EXECUTION BLOCK`);
-          
+
           // Triple-check: This should NEVER happen if provider is openai
           if (apiKey.toUpperCase().startsWith('AIZA')) {
             throw new Error(`AI Agent: FATAL ERROR - In OpenAI block but API key is Gemini format! Model: "${model}", Key: "${apiKey.substring(0, 15)}..."`);
           }
-          
+
           if (!apiKey.startsWith('sk-') || apiKey.startsWith('sk-ant-')) {
             throw new Error(`AI Agent: OpenAI API key missing or invalid. Expected key starting with sk- (not sk-ant-), got: "${apiKey.substring(0, 15)}..."`);
           }
@@ -8899,7 +8900,7 @@ async function executeNode(
 
               const data = await response.json();
               const message = data.choices?.[0]?.message;
-              
+
               if (message.tool_calls && message.tool_calls.length > 0) {
                 const toolResults = message.tool_calls.map((toolCall: Record<string, unknown>) => ({
                   tool_call_id: toolCall.id,
@@ -8907,7 +8908,7 @@ async function executeNode(
                   name: toolCall.function?.name,
                   content: JSON.stringify({ result: 'Tool executed (simulated)' }),
                 }));
-                
+
                 messages.push(message);
                 messages.push(...toolResults);
                 currentInput = 'Continue with the next step';
@@ -8924,7 +8925,7 @@ async function executeNode(
                 temperature,
                 apiKey,
               });
-              
+
               finalResponse = response.content || '';
               break;
             }
@@ -8958,11 +8959,11 @@ async function executeNode(
       }
 
       // Extract text from input or config
-      const text = textInput || (typeof input === 'string' 
-        ? input 
-        : (input as Record<string, unknown>)?.text as string || 
-          (input as Record<string, unknown>)?.message as string || 
-          JSON.stringify(input));
+      const text = textInput || (typeof input === 'string'
+        ? input
+        : (input as Record<string, unknown>)?.text as string ||
+        (input as Record<string, unknown>)?.message as string ||
+        JSON.stringify(input));
 
       if (!text || text.trim() === '') {
         throw new Error('Embeddings: Text to embed is required');
@@ -8975,7 +8976,7 @@ async function executeNode(
             model,
             input: text,
           };
-          
+
           if (dimensions && (model.includes('text-embedding-3') || model.includes('embedding-3'))) {
             payload.dimensions = dimensions;
           }
@@ -9004,7 +9005,7 @@ async function executeNode(
         } else if (provider === 'gemini') {
           // Gemini embeddings via Google AI API
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:embedContent?key=${apiKey}`;
-          
+
           const response = await fetch(url, {
             method: 'POST',
             headers: {
@@ -9056,11 +9057,11 @@ async function executeNode(
       // Redis: Redis operations (beyond Memory node)
       const operation = getStringProperty(config, 'operation', 'get');
       const key = getStringProperty(config, 'key', '');
-      
+
       if (!key) {
         throw new Error('Redis: Key is required');
       }
-      
+
       // Note: Redis connection would need to be configured
       // This is a placeholder implementation
       throw new Error('Redis: Redis node requires connection configuration. Use Memory node for conversation memory, or configure Redis connection in environment.');
@@ -9073,7 +9074,7 @@ async function executeNode(
       const username = getStringProperty(config, 'username', '');
       const password = getStringProperty(config, 'password', '');
       const operation = getStringProperty(config, 'operation', 'select');
-      
+
       if (!server || !database || !username || !password) {
         throw new Error('Microsoft SQL Server: Server, Database, Username, and Password are required');
       }
@@ -9086,7 +9087,7 @@ async function executeNode(
       // SQLite: Database operations
       const databasePath = getStringProperty(config, 'databasePath', '');
       const operation = getStringProperty(config, 'operation', 'select');
-      
+
       if (!databasePath) {
         throw new Error('SQLite: Database Path is required');
       }
@@ -9104,7 +9105,7 @@ async function executeNode(
       const database = getStringProperty(config, 'database', '');
       const schema = getStringProperty(config, 'schema', 'PUBLIC');
       const operation = getStringProperty(config, 'operation', 'select');
-      
+
       if (!account || !username || !password || !warehouse || !database) {
         throw new Error('Snowflake: Account, Username, Password, Warehouse, and Database are required');
       }
@@ -9121,7 +9122,7 @@ async function executeNode(
       const username = getStringProperty(config, 'username', '');
       const password = getStringProperty(config, 'password', '');
       const operation = getStringProperty(config, 'operation', 'select');
-      
+
       if (!host || !database || !username || !password) {
         throw new Error('TimescaleDB: Host, Database, Username, and Password are required');
       }
@@ -9139,7 +9140,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_repo');
       const owner = getStringProperty(config, 'owner', '');
       const repo = getStringProperty(config, 'repo', '');
-      
+
       if (!token) {
         throw new Error('GitHub: Token is required');
       }
@@ -9314,7 +9315,7 @@ async function executeNode(
           case 'list_commits':
             if (!owner || !repo) throw new Error('GitHub: Owner and Repo are required for list_commits');
             const commitSha = replaceTemplates(getStringProperty(config, 'commitSha', ''), input);
-            url = commitSha 
+            url = commitSha
               ? `https://api.github.com/repos/${owner}/${repo}/commits/${commitSha}`
               : `https://api.github.com/repos/${owner}/${repo}/commits`;
             break;
@@ -9415,7 +9416,7 @@ async function executeNode(
       const baseUrl = getStringProperty(config, 'baseUrl', 'https://gitlab.com');
       const operation = getStringProperty(config, 'operation', 'get_project');
       const projectId = getStringProperty(config, 'projectId', '');
-      
+
       if (!token) {
         throw new Error('GitLab: Token is required');
       }
@@ -9690,7 +9691,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_repo');
       const workspace = getStringProperty(config, 'workspace', '');
       const repo = getStringProperty(config, 'repo', '');
-      
+
       if (!username || !appPassword) {
         throw new Error('Bitbucket: Username and App Password are required');
       }
@@ -9883,7 +9884,7 @@ async function executeNode(
       const token = getStringProperty(config, 'token', '');
       const operation = getStringProperty(config, 'operation', 'get_job');
       const jobName = getStringProperty(config, 'jobName', '');
-      
+
       if (!baseUrl || !username || !token) {
         throw new Error('Jenkins: Base URL, Username, and Token are required');
       }
@@ -9975,8 +9976,8 @@ async function executeNode(
               if (pollResponse.ok) {
                 const pollData = await pollResponse.json();
                 if (!pollData.building && pollData.result) {
-                  return { 
-                    success: true, 
+                  return {
+                    success: true,
                     buildNumber: pollBuildNum,
                     result: pollData.result,
                     building: false,
@@ -10014,8 +10015,8 @@ async function executeNode(
         // Handle build operations (201 Created)
         if (operation === 'build_job' && response.status === 201) {
           const location = response.headers.get('Location');
-          return { 
-            success: true, 
+          return {
+            success: true,
             message: 'Build triggered successfully',
             queueUrl: location || `${baseUrl}/queue/item/${response.headers.get('X-Queue-Id') || 'unknown'}/`
           };
@@ -10047,7 +10048,7 @@ async function executeNode(
       const port = getNumberProperty(config, 'port', 2375);
       const operation = getStringProperty(config, 'operation', 'list_containers');
       const containerId = getStringProperty(config, 'containerId', '');
-      
+
       // Docker API requires connection to Docker daemon
       // Handle both HTTP URLs and host:port format
       let baseUrl = '';
@@ -10058,11 +10059,11 @@ async function executeNode(
       } else {
         baseUrl = `http://${host}:${port}`;
       }
-      
+
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
-      
+
       try {
         let url = '';
         let method = 'GET';
@@ -10156,7 +10157,7 @@ async function executeNode(
             throw new Error(`Docker: Unknown operation "${operation}"`);
         }
 
-        const response = await fetch(url, { 
+        const response = await fetch(url, {
           method,
           headers,
         });
@@ -10172,13 +10173,13 @@ async function executeNode(
           } catch {
             // If parsing fails, use raw text
           }
-          
+
           if (response.status === 404) {
             throw new Error(`Docker: Resource not found (${containerId || 'resource'}). Check if the container/image exists.`);
           } else if (response.status === 500) {
             throw new Error(`Docker: Server error. The Docker daemon may be unavailable or misconfigured.`);
           }
-          
+
           throw new Error(`Docker API error: ${response.status} - ${errorText || response.statusText}`);
         }
 
@@ -10221,7 +10222,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'list_pods');
       const namespace = getStringProperty(config, 'namespace', 'default');
       const resourceName = getStringProperty(config, 'resourceName', '');
-      
+
       if (!apiServer) {
         throw new Error('Kubernetes: API Server URL is required. Format: https://your-cluster.example.com:6443');
       }
@@ -10360,7 +10361,7 @@ async function executeNode(
       const apiKey = getStringProperty(config, 'apiKey', '');
       const operation = getStringProperty(config, 'operation', 'list_incidents');
       const incidentId = getStringProperty(config, 'incidentId', '');
-      
+
       if (!apiKey) {
         throw new Error('PagerDuty: API Key is required');
       }
@@ -10508,7 +10509,7 @@ async function executeNode(
       const appKey = getStringProperty(config, 'appKey', '');
       const site = getStringProperty(config, 'site', 'datadoghq.com');
       const operation = getStringProperty(config, 'operation', 'query_metrics');
-      
+
       if (!apiKey || !appKey) {
         throw new Error('Datadog: API Key and Application Key are required');
       }
@@ -10642,7 +10643,7 @@ async function executeNode(
             errorText = await response.text();
             const errorJson = JSON.parse(errorText);
             if (errorJson.errors && Array.isArray(errorJson.errors) && errorJson.errors.length > 0) {
-              const errorMessages = errorJson.errors.map((e: unknown) => 
+              const errorMessages = errorJson.errors.map((e: unknown) =>
                 typeof e === 'object' && e !== null && 'detail' in e ? String(e.detail) : String(e)
               ).join(', ');
               throw new Error(`Datadog API error: ${response.status} - ${errorMessages}`);
@@ -10679,7 +10680,7 @@ async function executeNode(
       const organization = getStringProperty(config, 'organization', '');
       const project = getStringProperty(config, 'project', '');
       const operation = getStringProperty(config, 'operation', 'list_issues');
-      
+
       if (!token || !organization) {
         throw new Error('Sentry: Token and Organization are required');
       }
@@ -10758,7 +10759,7 @@ async function executeNode(
             if (!releaseId && !releaseVersion) {
               throw new Error('Sentry: Release ID or Version is required for get_release');
             }
-            url = releaseId 
+            url = releaseId
               ? `https://sentry.io/api/0/organizations/${organization}/releases/${releaseId}/`
               : `https://sentry.io/api/0/organizations/${organization}/releases/${releaseVersion}/`;
             break;
@@ -10889,7 +10890,7 @@ async function executeNode(
         const lastAlert = serviceAlerts[serviceAlerts.length - 1];
 
         const incidentId = `incident_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        
+
         incidentGroups.push({
           incidentId,
           service,
@@ -10959,7 +10960,7 @@ async function executeNode(
       // Determine severity based on affected users
       const affectedUsers = incident.affectedUsers || 0;
       let severity: 'sev1' | 'sev2' | 'sev3' | 'sev4' = 'sev4';
-      
+
       if (affectedUsers >= severityThresholds.sev1) {
         severity = 'sev1';
       } else if (affectedUsers >= severityThresholds.sev2) {
@@ -11037,8 +11038,8 @@ async function executeNode(
       }
 
       // Match incident to runbooks
-      const matchedRunbook = runbooks.find(rb => 
-        rb.service === incident!.service && 
+      const matchedRunbook = runbooks.find(rb =>
+        rb.service === incident!.service &&
         (incident!.rootCause ? rb.issuePattern.toLowerCase().includes(incident!.rootCause.toLowerCase()) : true)
       );
 
@@ -11177,7 +11178,7 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const accessTokenSecret = getStringProperty(config, 'accessTokenSecret', '');
       const operation = getStringProperty(config, 'operation', 'create_tweet');
-      
+
       if (!apiKey || !apiSecret || !accessToken || !accessTokenSecret) {
         throw new Error('Twitter: API Key, API Secret, Access Token, and Access Token Secret are required');
       }
@@ -11186,7 +11187,7 @@ async function executeNode(
         // Twitter API v2 uses OAuth 1.0a for authentication
         // For simplicity, we'll use HTTP Request with OAuth 1.0a signing
         // Note: In production, use a proper OAuth library
-        
+
         let url = '';
         let method = 'GET';
         let body: unknown = undefined;
@@ -11301,7 +11302,7 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const pageId = getStringProperty(config, 'pageId', '');
       const operation = getStringProperty(config, 'operation', 'create_post');
-      
+
       if (!accessToken || !pageId) {
         throw new Error('Facebook: Access Token and Page ID are required');
       }
@@ -11400,7 +11401,7 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const accountId = getStringProperty(config, 'accountId', '');
       const operation = getStringProperty(config, 'operation', 'create_image_post');
-      
+
       if (!accessToken || !accountId) {
         throw new Error('Instagram: Access Token and Account ID are required');
       }
@@ -11486,7 +11487,7 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const accountType = getStringProperty(config, 'accountType', 'profile');
       const operation = getStringProperty(config, 'operation', 'create_post');
-      
+
       if (!accessToken) {
         throw new Error('LinkedIn: Access Token is required');
       }
@@ -11505,7 +11506,7 @@ async function executeNode(
             if (!text) throw new Error('LinkedIn: Post text is required for create_post');
             // LinkedIn UGC Post structure
             body = {
-              author: accountType === 'organization' 
+              author: accountType === 'organization'
                 ? `urn:li:organization:${getStringProperty(config, 'organizationId', '')}`
                 : 'urn:li:person:me',
               lifecycleState: 'PUBLISHED',
@@ -11525,7 +11526,7 @@ async function executeNode(
             const articleText = replaceTemplates(getStringProperty(config, 'text', ''), input);
             if (!articleUrl) throw new Error('LinkedIn: Article URL is required for create_article');
             body = {
-              author: accountType === 'organization' 
+              author: accountType === 'organization'
                 ? `urn:li:organization:${getStringProperty(config, 'organizationId', '')}`
                 : 'urn:li:person:me',
               lifecycleState: 'PUBLISHED',
@@ -11546,7 +11547,7 @@ async function executeNode(
             const mediaText = replaceTemplates(getStringProperty(config, 'text', ''), input);
             if (!mediaUrl) throw new Error('LinkedIn: Media URL is required for create_post_media');
             body = {
-              author: accountType === 'organization' 
+              author: accountType === 'organization'
                 ? `urn:li:organization:${getStringProperty(config, 'organizationId', '')}`
                 : 'urn:li:person:me',
               lifecycleState: 'PUBLISHED',
@@ -11636,7 +11637,7 @@ async function executeNode(
       const apiKey = getStringProperty(config, 'apiKey', '');
       const accessToken = getStringProperty(config, 'accessToken', '');
       const operation = getStringProperty(config, 'operation', 'upload_video');
-      
+
       if (!apiKey) {
         throw new Error('YouTube: API Key is required');
       }
@@ -11766,7 +11767,7 @@ async function executeNode(
       const username = getStringProperty(config, 'username', '');
       const password = getStringProperty(config, 'password', '');
       const operation = getStringProperty(config, 'operation', 'create_post');
-      
+
       if (!clientId || !clientSecret) {
         throw new Error('Reddit: Client ID and Client Secret are required');
       }
@@ -11940,14 +11941,14 @@ async function executeNode(
       // Private App Tokens (PAT) start with "pat-" and use Bearer auth
       // Legacy API keys use hapikey query parameter
       const isPrivateAppToken = apiKey && apiKey.startsWith('pat-');
-      
+
       const authHeader = authType === 'oauth' && accessToken
         ? `Bearer ${accessToken}`
         : isPrivateAppToken
-        ? `Bearer ${apiKey}`
-        : apiKey
-        ? apiKey
-        : null;
+          ? `Bearer ${apiKey}`
+          : apiKey
+            ? apiKey
+            : null;
 
       if (!authHeader) {
         throw new Error('HubSpot: API Key or OAuth Access Token is required');
@@ -13020,7 +13021,7 @@ async function executeNode(
         try {
           // Evaluate condition using expression evaluator
           const conditionMet = evaluateCondition(rule.condition, lead);
-          
+
           if (conditionMet) {
             assignedTo = rule.assignTo;
             routingRuleApplied = rule.condition;
@@ -13308,7 +13309,7 @@ async function executeNode(
     case "notion": {
       const apiKey = getStringProperty(config, 'apiKey', '');
       const operation = getStringProperty(config, 'operation', 'create_page');
-      
+
       if (!apiKey || !apiKey.trim()) {
         throw new Error('Notion: API Key is required. Please add your Notion API key in the node properties.');
       }
@@ -13330,10 +13331,10 @@ async function executeNode(
             const parentPageId = replaceTemplates(getStringProperty(config, 'parentPageId', ''), input);
             const title = replaceTemplates(getStringProperty(config, 'title', ''), input);
             const contentStr = getStringProperty(config, 'content', '');
-            
+
             if (!parentPageId) throw new Error('Notion: Parent Page ID is required for create_page');
             if (!title) throw new Error('Notion: Title is required for create_page');
-            
+
             let content = [];
             if (contentStr && contentStr.trim()) {
               try {
@@ -13348,7 +13349,7 @@ async function executeNode(
                 }];
               }
             }
-            
+
             url = `${baseUrl}/pages`;
             method = 'POST';
             body = {
@@ -13365,7 +13366,7 @@ async function executeNode(
           case 'update_page': {
             const pageId = replaceTemplates(getStringProperty(config, 'pageId', ''), input);
             if (!pageId) throw new Error('Notion: Page ID is required for update_page');
-            
+
             url = `${baseUrl}/pages/${pageId}`;
             method = 'PATCH';
             const propertiesStr = getStringProperty(config, 'properties', '');
@@ -13377,14 +13378,14 @@ async function executeNode(
           case 'read_page': {
             const pageId = replaceTemplates(getStringProperty(config, 'pageId', ''), input);
             if (!pageId) throw new Error('Notion: Page ID is required for read_page');
-            
+
             url = `${baseUrl}/pages/${pageId}`;
             break;
           }
           case 'delete_page': {
             const pageId = replaceTemplates(getStringProperty(config, 'pageId', ''), input);
             if (!pageId) throw new Error('Notion: Page ID is required for delete_page');
-            
+
             url = `${baseUrl}/pages/${pageId}`;
             method = 'PATCH';
             body = { archived: true };
@@ -13393,13 +13394,13 @@ async function executeNode(
           case 'query_database': {
             const databaseId = replaceTemplates(getStringProperty(config, 'databaseId', ''), input);
             if (!databaseId) throw new Error('Notion: Database ID is required for query_database');
-            
+
             url = `${baseUrl}/databases/${databaseId}/query`;
             method = 'POST';
             const filterStr = getStringProperty(config, 'filter', '');
             const sortsStr = getStringProperty(config, 'sorts', '');
             const pageSize = getNumberProperty(config, 'pageSize', 100);
-            
+
             body = { page_size: Math.min(pageSize, 100) };
             if (filterStr) {
               (body as Record<string, unknown>).filter = parseJSONSafe(replaceTemplates(filterStr, input), 'filter');
@@ -13413,10 +13414,10 @@ async function executeNode(
           case 'update_database_entry': {
             const databaseId = replaceTemplates(getStringProperty(config, 'databaseId', ''), input);
             const propertiesStr = getStringProperty(config, 'properties', '');
-            
+
             if (!databaseId) throw new Error(`Notion: Database ID is required for ${operation}`);
             if (!propertiesStr) throw new Error(`Notion: Properties are required for ${operation}`);
-            
+
             if (operation === 'create_database_entry') {
               url = `${baseUrl}/pages`;
               method = 'POST';
@@ -13427,7 +13428,7 @@ async function executeNode(
             } else {
               const pageId = replaceTemplates(getStringProperty(config, 'pageId', ''), input);
               if (!pageId) throw new Error('Notion: Page ID is required for update_database_entry');
-              
+
               url = `${baseUrl}/pages/${pageId}`;
               method = 'PATCH';
               body = { properties: parseJSONSafe(replaceTemplates(propertiesStr, input), 'properties') };
@@ -13460,7 +13461,7 @@ async function executeNode(
       const baseId = replaceTemplates(getStringProperty(config, 'baseId', ''), input);
       const tableId = replaceTemplates(getStringProperty(config, 'tableId', ''), input);
       const operation = getStringProperty(config, 'operation', 'create_record');
-      
+
       if (!apiKey || !apiKey.trim()) {
         throw new Error('Airtable: API Key is required. Please add your Airtable API key in the node properties.');
       }
@@ -13482,7 +13483,7 @@ async function executeNode(
           case 'create_record': {
             const fieldsStr = getStringProperty(config, 'fields', '');
             if (!fieldsStr) throw new Error('Airtable: Fields are required for create_record');
-            
+
             url = baseUrl;
             method = 'POST';
             body = { fields: parseJSONSafe(replaceTemplates(fieldsStr, input), 'fields') };
@@ -13491,10 +13492,10 @@ async function executeNode(
           case 'update_record': {
             const recordId = replaceTemplates(getStringProperty(config, 'recordId', ''), input);
             const fieldsStr = getStringProperty(config, 'fields', '');
-            
+
             if (!recordId) throw new Error('Airtable: Record ID is required for update_record');
             if (!fieldsStr) throw new Error('Airtable: Fields are required for update_record');
-            
+
             url = `${baseUrl}/${recordId}`;
             method = 'PATCH';
             body = { fields: parseJSONSafe(replaceTemplates(fieldsStr, input), 'fields') };
@@ -13503,7 +13504,7 @@ async function executeNode(
           case 'delete_record': {
             const recordId = replaceTemplates(getStringProperty(config, 'recordId', ''), input);
             if (!recordId) throw new Error('Airtable: Record ID is required for delete_record');
-            
+
             url = `${baseUrl}/${recordId}`;
             method = 'DELETE';
             break;
@@ -13511,7 +13512,7 @@ async function executeNode(
           case 'get_record': {
             const recordId = replaceTemplates(getStringProperty(config, 'recordId', ''), input);
             if (!recordId) throw new Error('Airtable: Record ID is required for get_record');
-            
+
             url = `${baseUrl}/${recordId}`;
             break;
           }
@@ -13522,14 +13523,14 @@ async function executeNode(
             const maxRecords = getNumberProperty(config, 'maxRecords', 100);
             const pageSize = getNumberProperty(config, 'pageSize', 100);
             const offset = replaceTemplates(getStringProperty(config, 'offset', ''), input);
-            
+
             const params = new URLSearchParams();
             if (filterByFormula) params.append('filterByFormula', filterByFormula);
             if (view) params.append('view', view);
             params.append('maxRecords', String(Math.min(maxRecords, 100)));
             params.append('pageSize', String(Math.min(pageSize, 100)));
             if (offset) params.append('offset', offset);
-            
+
             url = `${baseUrl}?${params.toString()}`;
             break;
           }
@@ -13538,7 +13539,7 @@ async function executeNode(
           case 'batch_delete': {
             const recordsStr = getStringProperty(config, 'fields', ''); // Reusing fields for batch data
             if (!recordsStr) throw new Error(`Airtable: Records data is required for ${operation}`);
-            
+
             if (operation === 'batch_delete') {
               const recordIds = parseJSONSafe(replaceTemplates(recordsStr, input), 'records') as string[];
               url = `${baseUrl}?${recordIds.map(id => `records[]=${id}`).join('&')}`;
@@ -13574,7 +13575,7 @@ async function executeNode(
     case "clickup": {
       const apiKey = getStringProperty(config, 'apiKey', '');
       const operation = getStringProperty(config, 'operation', 'create_task');
-      
+
       if (!apiKey || !apiKey.trim()) {
         throw new Error('ClickUp: API Key is required. Please add your ClickUp API key in the node properties.');
       }
@@ -13594,10 +13595,10 @@ async function executeNode(
           case 'create_task': {
             const listId = replaceTemplates(getStringProperty(config, 'listId', ''), input);
             const name = replaceTemplates(getStringProperty(config, 'name', ''), input);
-            
+
             if (!listId) throw new Error('ClickUp: List ID is required for create_task');
             if (!name) throw new Error('ClickUp: Task Name is required for create_task');
-            
+
             url = `${baseUrl}/list/${listId}/task`;
             method = 'POST';
             body = {
@@ -13619,7 +13620,7 @@ async function executeNode(
           case 'update_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('ClickUp: Task ID is required for update_task');
-            
+
             url = `${baseUrl}/task/${taskId}`;
             method = 'PUT';
             body = {
@@ -13640,14 +13641,14 @@ async function executeNode(
           case 'get_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('ClickUp: Task ID is required for get_task');
-            
+
             url = `${baseUrl}/task/${taskId}`;
             break;
           }
           case 'delete_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('ClickUp: Task ID is required for delete_task');
-            
+
             url = `${baseUrl}/task/${taskId}`;
             method = 'DELETE';
             break;
@@ -13655,7 +13656,7 @@ async function executeNode(
           case 'list_tasks': {
             const listId = replaceTemplates(getStringProperty(config, 'listId', ''), input);
             if (!listId) throw new Error('ClickUp: List ID is required for list_tasks');
-            
+
             const includeClosed = getBooleanProperty(config, 'includeClosed', false);
             url = `${baseUrl}/list/${listId}/task?archived=${includeClosed}`;
             break;
@@ -13663,10 +13664,10 @@ async function executeNode(
           case 'add_comment': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             const commentText = replaceTemplates(getStringProperty(config, 'commentText', ''), input);
-            
+
             if (!taskId) throw new Error('ClickUp: Task ID is required for add_comment');
             if (!commentText) throw new Error('ClickUp: Comment Text is required for add_comment');
-            
+
             url = `${baseUrl}/task/${taskId}/comment`;
             method = 'POST';
             body = { comment_text: commentText };
@@ -13675,10 +13676,10 @@ async function executeNode(
           case 'update_status': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             const status = replaceTemplates(getStringProperty(config, 'status', ''), input);
-            
+
             if (!taskId) throw new Error('ClickUp: Task ID is required for update_status');
             if (!status) throw new Error('ClickUp: Status is required for update_status');
-            
+
             url = `${baseUrl}/task/${taskId}`;
             method = 'PUT';
             body = { status };
@@ -13691,21 +13692,21 @@ async function executeNode(
           case 'get_spaces': {
             const workspaceId = replaceTemplates(getStringProperty(config, 'workspaceId', ''), input);
             if (!workspaceId) throw new Error('ClickUp: Workspace ID is required for get_spaces');
-            
+
             url = `${baseUrl}/team/${workspaceId}/space`;
             break;
           }
           case 'get_folders': {
             const spaceId = replaceTemplates(getStringProperty(config, 'spaceId', ''), input);
             if (!spaceId) throw new Error('ClickUp: Space ID is required for get_folders');
-            
+
             url = `${baseUrl}/space/${spaceId}/folder`;
             break;
           }
           case 'get_lists': {
             const folderId = replaceTemplates(getStringProperty(config, 'folderId', ''), input);
             const listId = replaceTemplates(getStringProperty(config, 'listId', ''), input);
-            
+
             if (folderId) {
               url = `${baseUrl}/folder/${folderId}/list`;
             } else if (listId) {
@@ -13740,7 +13741,7 @@ async function executeNode(
       const apiKey = getStringProperty(config, 'apiKey', '');
       const token = getStringProperty(config, 'token', '');
       const operation = getStringProperty(config, 'operation', 'create_card');
-      
+
       if (!apiKey || !token) {
         throw new Error('Trello: API Key and Token are required. Please add them in the node properties.');
       }
@@ -13757,10 +13758,10 @@ async function executeNode(
           case 'create_card': {
             const listId = replaceTemplates(getStringProperty(config, 'listId', ''), input);
             const name = replaceTemplates(getStringProperty(config, 'name', ''), input);
-            
+
             if (!listId) throw new Error('Trello: List ID is required for create_card');
             if (!name) throw new Error('Trello: Card Name is required for create_card');
-            
+
             url = `${baseUrl}/cards?${authParams}`;
             method = 'POST';
             const formData = new URLSearchParams();
@@ -13774,14 +13775,14 @@ async function executeNode(
             if (idLabels) formData.append('idLabels', idLabels);
             const idMembers = replaceTemplates(getStringProperty(config, 'idMembers', ''), input);
             if (idMembers) formData.append('idMembers', idMembers);
-            
+
             body = formData.toString();
             break;
           }
           case 'update_card': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             if (!cardId) throw new Error('Trello: Card ID is required for update_card');
-            
+
             url = `${baseUrl}/cards/${cardId}?${authParams}`;
             method = 'PUT';
             const formData = new URLSearchParams();
@@ -13797,14 +13798,14 @@ async function executeNode(
           case 'get_card': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             if (!cardId) throw new Error('Trello: Card ID is required for get_card');
-            
+
             url = `${baseUrl}/cards/${cardId}?${authParams}`;
             break;
           }
           case 'delete_card': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             if (!cardId) throw new Error('Trello: Card ID is required for delete_card');
-            
+
             url = `${baseUrl}/cards/${cardId}?${authParams}`;
             method = 'DELETE';
             break;
@@ -13812,17 +13813,17 @@ async function executeNode(
           case 'list_cards': {
             const listId = replaceTemplates(getStringProperty(config, 'listId', ''), input);
             if (!listId) throw new Error('Trello: List ID is required for list_cards');
-            
+
             url = `${baseUrl}/lists/${listId}/cards?${authParams}`;
             break;
           }
           case 'move_card': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             const newListId = replaceTemplates(getStringProperty(config, 'newListId', ''), input);
-            
+
             if (!cardId) throw new Error('Trello: Card ID is required for move_card');
             if (!newListId) throw new Error('Trello: New List ID is required for move_card');
-            
+
             url = `${baseUrl}/cards/${cardId}?${authParams}`;
             method = 'PUT';
             body = new URLSearchParams({ idList: newListId }).toString();
@@ -13831,10 +13832,10 @@ async function executeNode(
           case 'add_label': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             const idLabels = replaceTemplates(getStringProperty(config, 'idLabels', ''), input);
-            
+
             if (!cardId) throw new Error('Trello: Card ID is required for add_label');
             if (!idLabels) throw new Error('Trello: Label IDs are required for add_label');
-            
+
             url = `${baseUrl}/cards/${cardId}/idLabels?${authParams}`;
             method = 'POST';
             body = new URLSearchParams({ value: idLabels }).toString();
@@ -13843,10 +13844,10 @@ async function executeNode(
           case 'add_checklist': {
             const cardId = replaceTemplates(getStringProperty(config, 'cardId', ''), input);
             const checklistName = replaceTemplates(getStringProperty(config, 'checklistName', ''), input);
-            
+
             if (!cardId) throw new Error('Trello: Card ID is required for add_checklist');
             if (!checklistName) throw new Error('Trello: Checklist Name is required for add_checklist');
-            
+
             url = `${baseUrl}/cards/${cardId}/checklists?${authParams}`;
             method = 'POST';
             body = new URLSearchParams({ name: checklistName }).toString();
@@ -13859,7 +13860,7 @@ async function executeNode(
           case 'get_lists': {
             const boardId = replaceTemplates(getStringProperty(config, 'boardId', ''), input);
             if (!boardId) throw new Error('Trello: Board ID is required for get_lists');
-            
+
             url = `${baseUrl}/boards/${boardId}/lists?${authParams}`;
             break;
           }
@@ -13891,7 +13892,7 @@ async function executeNode(
     case "asana": {
       const accessToken = getStringProperty(config, 'accessToken', '');
       const operation = getStringProperty(config, 'operation', 'create_task');
-      
+
       if (!accessToken || !accessToken.trim()) {
         throw new Error('Asana: Access Token is required. Please add your Asana access token in the node properties.');
       }
@@ -13911,7 +13912,7 @@ async function executeNode(
           case 'create_task': {
             const name = replaceTemplates(getStringProperty(config, 'name', ''), input);
             if (!name) throw new Error('Asana: Task Name is required for create_task');
-            
+
             url = `${baseUrl}/tasks`;
             method = 'POST';
             body = {
@@ -13926,8 +13927,8 @@ async function executeNode(
               }
             };
             Object.keys((body as Record<string, unknown>).data as Record<string, unknown>).forEach(key => {
-              if (((body as Record<string, unknown>).data as Record<string, unknown>)[key] === undefined || 
-                  ((body as Record<string, unknown>).data as Record<string, unknown>)[key] === '') {
+              if (((body as Record<string, unknown>).data as Record<string, unknown>)[key] === undefined ||
+                ((body as Record<string, unknown>).data as Record<string, unknown>)[key] === '') {
                 delete ((body as Record<string, unknown>).data as Record<string, unknown>)[key];
               }
             });
@@ -13936,7 +13937,7 @@ async function executeNode(
           case 'update_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Asana: Task ID is required for update_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             method = 'PUT';
             body = {
@@ -13949,8 +13950,8 @@ async function executeNode(
               }
             };
             Object.keys((body as Record<string, unknown>).data as Record<string, unknown>).forEach(key => {
-              if (((body as Record<string, unknown>).data as Record<string, unknown>)[key] === undefined || 
-                  ((body as Record<string, unknown>).data as Record<string, unknown>)[key] === '') {
+              if (((body as Record<string, unknown>).data as Record<string, unknown>)[key] === undefined ||
+                ((body as Record<string, unknown>).data as Record<string, unknown>)[key] === '') {
                 delete ((body as Record<string, unknown>).data as Record<string, unknown>)[key];
               }
             });
@@ -13959,14 +13960,14 @@ async function executeNode(
           case 'get_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Asana: Task ID is required for get_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             break;
           }
           case 'delete_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Asana: Task ID is required for delete_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             method = 'DELETE';
             break;
@@ -13974,17 +13975,17 @@ async function executeNode(
           case 'list_tasks': {
             const projectId = replaceTemplates(getStringProperty(config, 'projectId', ''), input);
             if (!projectId) throw new Error('Asana: Project ID is required for list_tasks');
-            
+
             url = `${baseUrl}/projects/${projectId}/tasks`;
             break;
           }
           case 'add_subtask': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             const name = replaceTemplates(getStringProperty(config, 'name', ''), input);
-            
+
             if (!taskId) throw new Error('Asana: Task ID is required for add_subtask');
             if (!name) throw new Error('Asana: Task Name is required for add_subtask');
-            
+
             url = `${baseUrl}/tasks/${taskId}/subtasks`;
             method = 'POST';
             body = { data: { name } };
@@ -13993,10 +13994,10 @@ async function executeNode(
           case 'add_comment': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             const commentText = replaceTemplates(getStringProperty(config, 'commentText', ''), input);
-            
+
             if (!taskId) throw new Error('Asana: Task ID is required for add_comment');
             if (!commentText) throw new Error('Asana: Comment Text is required for add_comment');
-            
+
             url = `${baseUrl}/tasks/${taskId}/stories`;
             method = 'POST';
             body = { data: { text: commentText } };
@@ -14005,14 +14006,14 @@ async function executeNode(
           case 'get_projects': {
             const workspaceId = replaceTemplates(getStringProperty(config, 'workspaceId', ''), input);
             if (!workspaceId) throw new Error('Asana: Workspace ID is required for get_projects');
-            
+
             url = `${baseUrl}/workspaces/${workspaceId}/projects`;
             break;
           }
           case 'get_sections': {
             const projectId = replaceTemplates(getStringProperty(config, 'projectId', ''), input);
             if (!projectId) throw new Error('Asana: Project ID is required for get_sections');
-            
+
             url = `${baseUrl}/projects/${projectId}/sections`;
             break;
           }
@@ -14042,7 +14043,7 @@ async function executeNode(
       const email = getStringProperty(config, 'email', '');
       const domain = replaceTemplates(getStringProperty(config, 'domain', ''), input);
       const operation = getStringProperty(config, 'operation', 'create_issue');
-      
+
       if (!apiToken || !email || !domain) {
         throw new Error('Jira: API Token, Email, and Domain are required. Please add them in the node properties.');
       }
@@ -14065,10 +14066,10 @@ async function executeNode(
             const projectKey = replaceTemplates(getStringProperty(config, 'projectKey', ''), input);
             const summary = replaceTemplates(getStringProperty(config, 'summary', ''), input);
             const issueType = replaceTemplates(getStringProperty(config, 'issueType', 'Task'), input);
-            
+
             if (!projectKey) throw new Error('Jira: Project Key is required for create_issue');
             if (!summary) throw new Error('Jira: Issue Summary is required for create_issue');
-            
+
             url = `${baseUrl}/issue`;
             method = 'POST';
             const fields: Record<string, unknown> = {
@@ -14076,59 +14077,59 @@ async function executeNode(
               summary,
               issuetype: { name: issueType },
             };
-            
+
             const description = replaceTemplates(getStringProperty(config, 'description', ''), input);
             if (description) fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: description }] }] };
-            
+
             const assignee = replaceTemplates(getStringProperty(config, 'assignee', ''), input);
             if (assignee) fields.assignee = { id: assignee };
-            
+
             const priority = replaceTemplates(getStringProperty(config, 'priority', 'Medium'), input);
             fields.priority = { name: priority };
-            
+
             const labelsStr = getStringProperty(config, 'labels', '');
             if (labelsStr) {
               const labels = parseJSONSafe(replaceTemplates(labelsStr, input), 'labels') as string[];
               if (Array.isArray(labels)) fields.labels = labels;
             }
-            
+
             body = { fields };
             break;
           }
           case 'update_issue': {
             const issueKey = replaceTemplates(getStringProperty(config, 'issueKey', ''), input);
             if (!issueKey) throw new Error('Jira: Issue Key is required for update_issue');
-            
+
             url = `${baseUrl}/issue/${issueKey}`;
             method = 'PUT';
             const fields: Record<string, unknown> = {};
-            
+
             const summary = replaceTemplates(getStringProperty(config, 'summary', ''), input);
             if (summary) fields.summary = summary;
-            
+
             const description = replaceTemplates(getStringProperty(config, 'description', ''), input);
             if (description) fields.description = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: description }] }] };
-            
+
             const assignee = replaceTemplates(getStringProperty(config, 'assignee', ''), input);
             if (assignee) fields.assignee = { id: assignee };
-            
+
             const priority = replaceTemplates(getStringProperty(config, 'priority', 'Medium'), input);
             if (priority) fields.priority = { name: priority };
-            
+
             body = { fields };
             break;
           }
           case 'get_issue': {
             const issueKey = replaceTemplates(getStringProperty(config, 'issueKey', ''), input);
             if (!issueKey) throw new Error('Jira: Issue Key is required for get_issue');
-            
+
             url = `${baseUrl}/issue/${issueKey}`;
             break;
           }
           case 'delete_issue': {
             const issueKey = replaceTemplates(getStringProperty(config, 'issueKey', ''), input);
             if (!issueKey) throw new Error('Jira: Issue Key is required for delete_issue');
-            
+
             url = `${baseUrl}/issue/${issueKey}`;
             method = 'DELETE';
             break;
@@ -14136,19 +14137,19 @@ async function executeNode(
           case 'search_issues': {
             const jql = replaceTemplates(getStringProperty(config, 'jql', ''), input);
             const maxResults = getNumberProperty(config, 'maxResults', 50);
-            
+
             if (!jql) throw new Error('Jira: JQL Query is required for search_issues');
-            
+
             url = `${baseUrl}/search?jql=${encodeURIComponent(jql)}&maxResults=${Math.min(maxResults, 100)}`;
             break;
           }
           case 'transition_issue': {
             const issueKey = replaceTemplates(getStringProperty(config, 'issueKey', ''), input);
             const transitionId = replaceTemplates(getStringProperty(config, 'transitionId', ''), input);
-            
+
             if (!issueKey) throw new Error('Jira: Issue Key is required for transition_issue');
             if (!transitionId) throw new Error('Jira: Transition ID is required for transition_issue');
-            
+
             url = `${baseUrl}/issue/${issueKey}/transitions`;
             method = 'POST';
             body = { transition: { id: transitionId } };
@@ -14157,10 +14158,10 @@ async function executeNode(
           case 'add_comment': {
             const issueKey = replaceTemplates(getStringProperty(config, 'issueKey', ''), input);
             const commentBody = replaceTemplates(getStringProperty(config, 'commentBody', ''), input);
-            
+
             if (!issueKey) throw new Error('Jira: Issue Key is required for add_comment');
             if (!commentBody) throw new Error('Jira: Comment Body is required for add_comment');
-            
+
             url = `${baseUrl}/issue/${issueKey}/comment`;
             method = 'POST';
             body = { body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: commentBody }] }] } };
@@ -14194,7 +14195,7 @@ async function executeNode(
     case "monday": {
       const apiToken = getStringProperty(config, 'apiToken', '');
       const operation = getStringProperty(config, 'operation', 'create_item');
-      
+
       if (!apiToken || !apiToken.trim()) {
         throw new Error('Monday.com: API Token is required. Please add your Monday.com API token in the node properties.');
       }
@@ -14215,16 +14216,16 @@ async function executeNode(
             const groupId = replaceTemplates(getStringProperty(config, 'groupId', ''), input);
             const itemName = replaceTemplates(getStringProperty(config, 'itemName', ''), input);
             const columnValuesStr = getStringProperty(config, 'columnValues', '');
-            
+
             if (!boardId) throw new Error('Monday.com: Board ID is required for create_item');
             if (!itemName) throw new Error('Monday.com: Item Name is required for create_item');
-            
+
             let columnValues = '';
             if (columnValuesStr) {
               const parsed = parseJSONSafe(replaceTemplates(columnValuesStr, input), 'columnValues');
               columnValues = JSON.stringify(parsed);
             }
-            
+
             query = `mutation ($boardId: ID!, $groupId: String!, $itemName: String!, $columnValues: JSON) {
               create_item (board_id: $boardId, group_id: $groupId, item_name: $itemName, column_values: $columnValues) {
                 id
@@ -14236,12 +14237,12 @@ async function executeNode(
           case 'update_item': {
             const itemId = replaceTemplates(getStringProperty(config, 'itemId', ''), input);
             const columnValuesStr = getStringProperty(config, 'columnValues', '');
-            
+
             if (!itemId) throw new Error('Monday.com: Item ID is required for update_item');
             if (!columnValuesStr) throw new Error('Monday.com: Column Values are required for update_item');
-            
+
             const columnValues = JSON.stringify(parseJSONSafe(replaceTemplates(columnValuesStr, input), 'columnValues'));
-            
+
             query = `mutation ($itemId: ID!, $columnValues: JSON!) {
               change_multiple_column_values (item_id: $itemId, column_values: $columnValues) {
                 id
@@ -14253,7 +14254,7 @@ async function executeNode(
           case 'get_item': {
             const itemId = replaceTemplates(getStringProperty(config, 'itemId', ''), input);
             if (!itemId) throw new Error('Monday.com: Item ID is required for get_item');
-            
+
             query = `query ($itemId: [ID!]) {
               items (ids: $itemId) {
                 id
@@ -14271,7 +14272,7 @@ async function executeNode(
           case 'delete_item': {
             const itemId = replaceTemplates(getStringProperty(config, 'itemId', ''), input);
             if (!itemId) throw new Error('Monday.com: Item ID is required for delete_item');
-            
+
             query = `mutation ($itemId: ID!) {
               delete_item (item_id: $itemId) {
                 id
@@ -14283,9 +14284,9 @@ async function executeNode(
           case 'list_items': {
             const boardId = replaceTemplates(getStringProperty(config, 'boardId', ''), input);
             const limit = getNumberProperty(config, 'limit', 25);
-            
+
             if (!boardId) throw new Error('Monday.com: Board ID is required for list_items');
-            
+
             query = `query ($boardId: [ID!], $limit: Int!) {
               boards (ids: $boardId) {
                 items_page (limit: $limit) {
@@ -14307,13 +14308,13 @@ async function executeNode(
             const itemId = replaceTemplates(getStringProperty(config, 'itemId', ''), input);
             const columnId = replaceTemplates(getStringProperty(config, 'columnId', ''), input);
             const columnValuesStr = getStringProperty(config, 'columnValues', '');
-            
+
             if (!itemId) throw new Error('Monday.com: Item ID is required for update_column');
             if (!columnId) throw new Error('Monday.com: Column ID is required for update_column');
             if (!columnValuesStr) throw new Error('Monday.com: Column Values are required for update_column');
-            
+
             const columnValues = JSON.stringify(parseJSONSafe(replaceTemplates(columnValuesStr, input), 'columnValues'));
-            
+
             query = `mutation ($itemId: ID!, $columnId: String!, $value: JSON!) {
               change_column_value (item_id: $itemId, column_id: $columnId, value: $value) {
                 id
@@ -14325,10 +14326,10 @@ async function executeNode(
           case 'create_subitem': {
             const itemId = replaceTemplates(getStringProperty(config, 'itemId', ''), input);
             const subitemName = replaceTemplates(getStringProperty(config, 'subitemName', ''), input);
-            
+
             if (!itemId) throw new Error('Monday.com: Item ID is required for create_subitem');
             if (!subitemName) throw new Error('Monday.com: Subitem Name is required for create_subitem');
-            
+
             query = `mutation ($parentItemId: ID!, $itemName: String!) {
               create_subitem (parent_item_id: $parentItemId, item_name: $itemName) {
                 id
@@ -14350,7 +14351,7 @@ async function executeNode(
           case 'get_groups': {
             const boardId = replaceTemplates(getStringProperty(config, 'boardId', ''), input);
             if (!boardId) throw new Error('Monday.com: Board ID is required for get_groups');
-            
+
             query = `query ($boardId: [ID!]) {
               boards (ids: $boardId) {
                 groups {
@@ -14391,7 +14392,7 @@ async function executeNode(
     case "todoist": {
       const apiToken = getStringProperty(config, 'apiToken', '');
       const operation = getStringProperty(config, 'operation', 'create_task');
-      
+
       if (!apiToken || !apiToken.trim()) {
         throw new Error('Todoist: API Token is required. Please add your Todoist API token in the node properties.');
       }
@@ -14411,7 +14412,7 @@ async function executeNode(
           case 'create_task': {
             const content = replaceTemplates(getStringProperty(config, 'content', ''), input);
             if (!content) throw new Error('Todoist: Task Content is required for create_task');
-            
+
             url = `${baseUrl}/tasks`;
             method = 'POST';
             body = {
@@ -14424,8 +14425,8 @@ async function executeNode(
               labels: config.labels ? parseJSONSafe(replaceTemplates(getStringProperty(config, 'labels', ''), input), 'labels') : undefined,
             };
             Object.keys(body as Record<string, unknown>).forEach(key => {
-              if ((body as Record<string, unknown>)[key] === undefined || 
-                  (body as Record<string, unknown>)[key] === '') {
+              if ((body as Record<string, unknown>)[key] === undefined ||
+                (body as Record<string, unknown>)[key] === '') {
                 delete (body as Record<string, unknown>)[key];
               }
             });
@@ -14434,7 +14435,7 @@ async function executeNode(
           case 'update_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Todoist: Task ID is required for update_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             method = 'POST';
             body = {
@@ -14445,8 +14446,8 @@ async function executeNode(
               labels: config.labels ? parseJSONSafe(replaceTemplates(getStringProperty(config, 'labels', ''), input), 'labels') : undefined,
             };
             Object.keys(body as Record<string, unknown>).forEach(key => {
-              if ((body as Record<string, unknown>)[key] === undefined || 
-                  (body as Record<string, unknown>)[key] === '') {
+              if ((body as Record<string, unknown>)[key] === undefined ||
+                (body as Record<string, unknown>)[key] === '') {
                 delete (body as Record<string, unknown>)[key];
               }
             });
@@ -14455,14 +14456,14 @@ async function executeNode(
           case 'get_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Todoist: Task ID is required for get_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             break;
           }
           case 'delete_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Todoist: Task ID is required for delete_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}`;
             method = 'DELETE';
             break;
@@ -14471,11 +14472,11 @@ async function executeNode(
             url = `${baseUrl}/tasks`;
             const filter = replaceTemplates(getStringProperty(config, 'filter', ''), input);
             const projectId = replaceTemplates(getStringProperty(config, 'projectId', ''), input);
-            
+
             const params = new URLSearchParams();
             if (filter) params.append('filter', filter);
             if (projectId) params.append('project_id', projectId);
-            
+
             if (params.toString()) {
               url = `${url}?${params.toString()}`;
             }
@@ -14484,7 +14485,7 @@ async function executeNode(
           case 'complete_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Todoist: Task ID is required for complete_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}/close`;
             method = 'POST';
             break;
@@ -14492,7 +14493,7 @@ async function executeNode(
           case 'reopen_task': {
             const taskId = replaceTemplates(getStringProperty(config, 'taskId', ''), input);
             if (!taskId) throw new Error('Todoist: Task ID is required for reopen_task');
-            
+
             url = `${baseUrl}/tasks/${taskId}/reopen`;
             method = 'POST';
             break;
@@ -14504,7 +14505,7 @@ async function executeNode(
           case 'get_sections': {
             const projectId = replaceTemplates(getStringProperty(config, 'projectId', ''), input);
             if (!projectId) throw new Error('Todoist: Project ID is required for get_sections');
-            
+
             url = `${baseUrl}/sections?project_id=${projectId}`;
             break;
           }
@@ -14640,7 +14641,7 @@ async function executeNode(
 
       // Generate onboarding flow based on role, department, and location
       const onboardingFlow: Array<{ step: number; task: string; owner: string; dueBy: string }> = [];
-      
+
       // Calculate due dates from start date
       const addDays = (date: Date, days: number): string => {
         const result = new Date(date);
@@ -14823,7 +14824,7 @@ async function executeNode(
       const clientId = getStringProperty(config, 'clientId', '');
       const clientSecret = getStringProperty(config, 'clientSecret', '');
       const tokenUrl = getStringProperty(config, 'tokenUrl', '');
-      
+
       if (!clientId || !clientSecret || !tokenUrl) {
         throw new Error('OAuth2: Client ID, Client Secret, and Token URL are required');
       }
@@ -14884,7 +14885,7 @@ async function executeNode(
         } else if (operation === 'validate_token') {
           const token = getStringProperty(config, 'token', '') || getStringProperty(inputObj, 'token', '');
           if (!token) throw new Error('OAuth2: Token is required for validation');
-          
+
           // Basic validation - check if token exists and is not empty
           // For production, you might want to call an introspection endpoint
           const parts = token.split('.');
@@ -14895,7 +14896,7 @@ async function executeNode(
           try {
             const payload = JSON.parse(atob(parts[1]));
             const currentTime = Math.floor(Date.now() / 1000);
-            
+
             if (payload.exp && payload.exp < currentTime) {
               return { valid: false, reason: 'Token expired' };
             }
@@ -14907,7 +14908,7 @@ async function executeNode(
         } else if (operation === 'revoke_token') {
           const token = getStringProperty(config, 'token', '') || getStringProperty(inputObj, 'token', '');
           if (!token) throw new Error('OAuth2: Token is required for revocation');
-          
+
           // Revocation endpoint is typically tokenUrl + '/revoke' or similar
           const revokeUrl = tokenUrl.replace('/token', '/revoke');
           const params = new URLSearchParams();
@@ -14937,7 +14938,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'sign');
       const algorithm = getStringProperty(config, 'algorithm', 'HS256');
       const secret = getStringProperty(config, 'secret', '');
-      
+
       if (!secret) {
         throw new Error('JWT: Secret/Key is required');
       }
@@ -14946,7 +14947,7 @@ async function executeNode(
         if (operation === 'sign') {
           const payloadStr = getStringProperty(config, 'payload', '{}');
           const payload = parseJSONSafe(payloadStr, 'payload') as Record<string, unknown>;
-          
+
           // Simple JWT encoding (base64url)
           const base64UrlEncode = (str: string) => {
             return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -14954,13 +14955,13 @@ async function executeNode(
 
           const header = { alg: algorithm, typ: 'JWT' };
           const headerEncoded = base64UrlEncode(JSON.stringify(header));
-          
+
           // Add expiration if expiresIn is provided
           if (config.expiresIn) {
             const expiresInStr = getStringProperty(config, 'expiresIn', '');
             const now = Math.floor(Date.now() / 1000);
             let expires = now + 3600; // Default 1 hour
-            
+
             if (expiresInStr) {
               const match = expiresInStr.match(/^(\d+)([hdms])$/);
               if (match) {
@@ -14973,11 +14974,11 @@ async function executeNode(
           }
 
           const payloadEncoded = base64UrlEncode(JSON.stringify(payload));
-          
+
           // For HS* algorithms, we'd need crypto, but for simplicity, we'll return the structure
           // In production, use a proper JWT library
           const signature = base64UrlEncode(secret); // Simplified - use proper HMAC in production
-          
+
           return {
             token: `${headerEncoded}.${payloadEncoded}.${signature}`,
             header,
@@ -15026,7 +15027,7 @@ async function executeNode(
       // For now, we'll provide a structure that can be extended
       const operation = getStringProperty(config, 'operation', 'authenticate');
       const serverUrl = getStringProperty(config, 'serverUrl', '');
-      
+
       if (!serverUrl) {
         throw new Error('LDAP: Server URL is required');
       }
@@ -15039,7 +15040,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_user');
       const domain = getStringProperty(config, 'domain', '');
       const apiToken = getStringProperty(config, 'apiToken', '');
-      
+
       if (!domain || !apiToken) {
         throw new Error('Okta: Domain and API Token are required');
       }
@@ -15136,13 +15137,13 @@ async function executeNode(
       const domain = getStringProperty(config, 'domain', '');
       const clientId = getStringProperty(config, 'clientId', '');
       const clientSecret = getStringProperty(config, 'clientSecret', '');
-      
+
       if (!domain || !clientId || !clientSecret) {
         throw new Error('Auth0: Domain, Client ID, and Client Secret are required');
       }
 
       const baseUrl = `https://${domain.replace(/^https?:\/\//, '')}`;
-      
+
       // Get management API token
       const getManagementToken = async () => {
         const tokenResponse = await fetch(`${baseUrl}/oauth/token`, {
@@ -15169,7 +15170,7 @@ async function executeNode(
         if (operation === 'get_token') {
           const audience = getStringProperty(config, 'audience', '');
           const scope = getStringProperty(config, 'scope', '');
-          
+
           const tokenResponse = await fetch(`${baseUrl}/oauth/token`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -15265,7 +15266,7 @@ async function executeNode(
       const realm = getStringProperty(config, 'realm', '');
       const clientId = getStringProperty(config, 'clientId', '');
       const clientSecret = getStringProperty(config, 'clientSecret', '');
-      
+
       if (!serverUrl || !realm || !clientId || !clientSecret) {
         throw new Error('Keycloak: Server URL, Realm, Client ID, and Client Secret are required');
       }
@@ -15275,7 +15276,7 @@ async function executeNode(
       try {
         if (operation === 'get_token' || operation === 'refresh_token') {
           const params = new URLSearchParams();
-          
+
           if (operation === 'get_token') {
             params.append('grant_type', 'password');
             params.append('client_id', clientId);
@@ -15402,7 +15403,7 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const operation = getStringProperty(config, 'operation', 'create_payment');
       const apiKey = getStringProperty(config, 'apiKey', '');
-      
+
       if (!apiKey) {
         throw new Error('Stripe: API Key is required');
       }
@@ -15496,7 +15497,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'create_order');
       const keyId = getStringProperty(config, 'keyId', '');
       const keySecret = getStringProperty(config, 'keySecret', '');
-      
+
       if (!keyId || !keySecret) {
         throw new Error('Razorpay: Key ID and Key Secret are required');
       }
@@ -15580,12 +15581,12 @@ async function executeNode(
       const clientId = getStringProperty(config, 'clientId', '');
       const clientSecret = getStringProperty(config, 'clientSecret', '');
       const environment = getStringProperty(config, 'environment', 'sandbox');
-      
+
       if (!clientId || !clientSecret) {
         throw new Error('PayPal: Client ID and Client Secret are required');
       }
 
-      const baseUrl = environment === 'production' 
+      const baseUrl = environment === 'production'
         ? 'https://api-m.paypal.com'
         : 'https://api-m.sandbox.paypal.com';
 
@@ -15689,7 +15690,7 @@ async function executeNode(
       const accessToken = getStringProperty(config, 'accessToken', '');
       const realmId = getStringProperty(config, 'realmId', '');
       const environment = getStringProperty(config, 'environment', 'sandbox');
-      
+
       if (!accessToken || !realmId) {
         throw new Error('QuickBooks: Access Token and Realm ID are required');
       }
@@ -15776,7 +15777,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_invoice');
       const accessToken = getStringProperty(config, 'accessToken', '');
       const tenantId = getStringProperty(config, 'tenantId', '');
-      
+
       if (!accessToken || !tenantId) {
         throw new Error('Xero: Access Token and Tenant ID are required');
       }
@@ -15915,7 +15916,7 @@ async function executeNode(
         }
 
         // Check if any keyword matches
-        const matchingKeywords = rule.keywords.filter(keyword => 
+        const matchingKeywords = rule.keywords.filter(keyword =>
           searchText.includes(keyword.toLowerCase())
         );
 
@@ -16305,7 +16306,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_product');
       const shopDomain = getStringProperty(config, 'shopDomain', '').replace(/^https?:\/\//, '').replace(/\/$/, '');
       const accessToken = getStringProperty(config, 'accessToken', '');
-      
+
       if (!shopDomain || !accessToken) {
         throw new Error('Shopify: Shop Domain and Access Token are required');
       }
@@ -16404,7 +16405,7 @@ async function executeNode(
       const storeUrl = getStringProperty(config, 'storeUrl', '').replace(/\/$/, '');
       const consumerKey = getStringProperty(config, 'consumerKey', '');
       const consumerSecret = getStringProperty(config, 'consumerSecret', '');
-      
+
       if (!storeUrl || !consumerKey || !consumerSecret) {
         throw new Error('WooCommerce: Store URL, Consumer Key, and Consumer Secret are required');
       }
@@ -16497,7 +16498,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_product');
       const storeUrl = getStringProperty(config, 'storeUrl', '').replace(/\/$/, '');
       const accessToken = getStringProperty(config, 'accessToken', '');
-      
+
       if (!storeUrl || !accessToken) {
         throw new Error('Magento: Store URL and Access Token are required');
       }
@@ -16584,7 +16585,7 @@ async function executeNode(
       const operation = getStringProperty(config, 'operation', 'get_product');
       const storeHash = getStringProperty(config, 'storeHash', '');
       const accessToken = getStringProperty(config, 'accessToken', '');
-      
+
       if (!storeHash || !accessToken) {
         throw new Error('BigCommerce: Store Hash and Access Token are required');
       }
@@ -16673,7 +16674,7 @@ async function executeNode(
     case "google_analytics": {
       const operation = getStringProperty(config, 'operation', 'get_report');
       const accessToken = getStringProperty(config, 'accessToken', '');
-      
+
       if (!accessToken) {
         throw new Error('Google Analytics: Access Token is required');
       }
@@ -16688,13 +16689,13 @@ async function executeNode(
           // Google Analytics 4 Measurement Protocol
           const propertyId = getStringProperty(config, 'propertyId', '').replace('properties/', '');
           if (!propertyId) throw new Error('Google Analytics: Property ID is required for track_event');
-          
+
           const eventName = getStringProperty(config, 'eventName', '');
           const eventParamsStr = getStringProperty(config, 'eventParams', '{}');
           const eventParams = parseJSONSafe(eventParamsStr, 'eventParams') || {};
 
           const url = `https://www.google-analytics.com/mp/collect?measurement_id=${propertyId}&api_secret=${getStringProperty(config, 'apiSecret', '')}`;
-          
+
           const body = {
             client_id: 'workflow-' + Date.now(),
             events: [{
@@ -16729,18 +16730,18 @@ async function executeNode(
           // Get Report (GA4 Data API)
           const propertyId = getStringProperty(config, 'propertyId', '');
           if (!propertyId) throw new Error('Google Analytics: Property ID is required');
-          
+
           const dateRangesStr = getStringProperty(config, 'dateRanges', '[{"startDate": "2024-01-01", "endDate": "2024-01-31"}]');
           const dateRanges = parseJSONSafe(dateRangesStr, 'dateRanges') as Array<{ startDate: string; endDate: string }>;
-          
+
           const dimensionsStr = getStringProperty(config, 'dimensions', '[]');
           const dimensions = parseJSONSafe(dimensionsStr, 'dimensions') as string[];
-          
+
           const metricsStr = getStringProperty(config, 'metrics', '[]');
           const metrics = parseJSONSafe(metricsStr, 'metrics') as string[];
 
           const url = `https://analyticsdata.googleapis.com/v1beta/${propertyId}:runReport`;
-          
+
           const body = {
             dateRanges: dateRanges || [{ startDate: '2024-01-01', endDate: '2024-01-31' }],
             dimensions: (dimensions || []).map(d => ({ name: d })),
@@ -16769,7 +16770,7 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const operation = getStringProperty(config, 'operation', 'track_event');
       const projectToken = getStringProperty(config, 'projectToken', '');
-      
+
       if (!projectToken) {
         throw new Error('Mixpanel: Project Token is required');
       }
@@ -16812,7 +16813,7 @@ async function executeNode(
           const url = 'https://mixpanel.com/api/2.0/insights/';
           const params = new URLSearchParams();
           params.append('format', 'json');
-          
+
           // Mixpanel Insights API uses form-encoded data
           const body = new URLSearchParams();
           body.append('from_date', query.from_date || '2024-01-01');
@@ -16848,7 +16849,7 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const operation = getStringProperty(config, 'operation', 'track');
       const writeKey = getStringProperty(config, 'writeKey', '');
-      
+
       if (!writeKey) {
         throw new Error('Segment: Write Key is required');
       }
@@ -16939,7 +16940,7 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const operation = getStringProperty(config, 'operation', 'track');
       const apiKey = getStringProperty(config, 'apiKey', '');
-      
+
       if (!apiKey) {
         throw new Error('Amplitude: API Key is required');
       }
@@ -17017,7 +17018,7 @@ async function executeNode(
       const username = getStringProperty(config, 'username', '');
       const password = getStringProperty(config, 'password', '');
       const index = getStringProperty(config, 'index', '');
-      
+
       if (!nodeUrl || !index) {
         throw new Error('Elasticsearch: Node URL and Index are required');
       }
@@ -17439,7 +17440,7 @@ async function executeNode(
         timestamp: timestamp,
         compliance_status: complianceStatus,
       });
-      
+
       // Simple hash generation (in production, use crypto library)
       let hash = 0;
       for (let i = 0; i < logContent.length; i++) {
@@ -17467,10 +17468,10 @@ async function executeNode(
       const inputObj = extractInputObject(input);
       const message = getStringProperty(config, 'message', '');
       const level = getStringProperty(config, 'level', 'info') || 'info';
-      
+
       // Resolve template variables in the message using replaceTemplates
       const resolvedMessage = replaceTemplates(message, input);
-      
+
       return {
         input: inputObj,
         level: level,
@@ -17698,10 +17699,10 @@ function replaceTemplates(template: unknown, input: unknown): string {
   if (template === null || template === undefined) {
     return "";
   }
-  
+
   // Convert to string if not already
   const templateStr = typeof template === "string" ? template : String(template);
-  
+
   if (!templateStr) return "";
 
   console.log(`[TEMPLATE] Replacing templates in: "${templateStr}"`);
@@ -17720,7 +17721,7 @@ function replaceTemplates(template: unknown, input: unknown): string {
       for (const key of keys) {
         // Always try to parse JSON strings first before accessing properties
         value = tryParseJson(value);
-        
+
         if (value && typeof value === "object" && value !== null) {
           if (key in value) {
             value = (value as Record<string, unknown>)[key];
@@ -17765,13 +17766,13 @@ function replaceTemplates(template: unknown, input: unknown): string {
 
     if (input && typeof input === "object" && input !== null) {
       const inputObj = input as Record<string, unknown>;
-      
+
       // Special handling: formData is an alias for data (form triggers output data in input.data)
       if (path.startsWith('formData.')) {
         path = path.replace('formData.', 'data.');
         console.log(`[TEMPLATE] Mapped formData to data, new path: ${path}`);
       }
-      
+
       const keys = path.split('.');
       let value: unknown = inputObj;
       let found = true;
@@ -17779,7 +17780,7 @@ function replaceTemplates(template: unknown, input: unknown): string {
       for (const key of keys) {
         // Always try to parse JSON strings first before accessing properties
         value = tryParseJson(value);
-        
+
         if (value && typeof value === "object" && value !== null) {
           if (key in value) {
             value = (value as Record<string, unknown>)[key];
@@ -17846,7 +17847,7 @@ function replaceTemplates(template: unknown, input: unknown): string {
       for (const key of keys) {
         // Always try to parse JSON strings first before accessing properties
         value = tryParseJson(value);
-        
+
         if (value && typeof value === "object" && value !== null) {
           if (key in value) {
             value = (value as Record<string, unknown>)[key];
@@ -17908,7 +17909,7 @@ function extractValue(expression: string, input: unknown): unknown {
 
   for (const part of parts) {
     if (!part) continue; // Skip empty parts
-    
+
     // Check if result is a JSON string and parse it first
     result = tryParseJson(result);
 

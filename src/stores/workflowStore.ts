@@ -18,7 +18,7 @@ export interface NodeData {
   category: NodeCategory;
   icon: string;
   config: Record<string, unknown>;
-  executionStatus?: 'idle' | 'running' | 'success' | 'error';
+  executionStatus?: 'idle' | 'running' | 'success' | 'error' | 'pending';
   [key: string]: unknown;
 }
 

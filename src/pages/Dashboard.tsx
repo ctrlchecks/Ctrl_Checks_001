@@ -284,6 +284,7 @@ export default function Dashboard() {
   };
 
   const duplicateWorkflow = async (workflow: Workflow) => {
+    if (!user) return;
     try {
       const { data, error } = await supabase
         .from('workflows')
@@ -293,7 +294,7 @@ export default function Dashboard() {
           nodes: workflow.nodes,
           edges: workflow.edges,
           status: 'draft',
-          workflow_type: workflow.workflow_type || 'automation',
+          user_id: user.id,
         })
         .select()
         .single();

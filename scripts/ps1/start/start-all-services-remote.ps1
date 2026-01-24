@@ -11,7 +11,7 @@ for ($i = 0; $i -lt 2; $i++) {
     $projectRoot = Split-Path $projectRoot -Parent
 }
 
-$remoteUrl = "https://ollama-api.ctrlchecks.ai"
+$remoteUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 
 # Step 1: Start Ollama Service
 Write-Host "1️⃣  Starting Ollama Service..." -ForegroundColor Yellow

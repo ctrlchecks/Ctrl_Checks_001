@@ -6,7 +6,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { diagnoseEndpoint, KNOWN_ENDPOINTS } from "../_shared/endpoint-audit.ts";
+import { diagnoseEndpoint, getKnownEndpoints } from "../_shared/endpoint-audit.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -24,8 +24,8 @@ serve(async (req) => {
   const timeoutMs = 1000; // 1 second max
 
   try {
-    // Find Ollama endpoints
-    const ollamaEndpoints = KNOWN_ENDPOINTS.filter(e => e.type === 'ollama');
+    // Find Ollama endpoints (from environment variables)
+    const ollamaEndpoints = getKnownEndpoints().filter(e => e.type === 'ollama');
     
     if (ollamaEndpoints.length === 0) {
       return new Response(

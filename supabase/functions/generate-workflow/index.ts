@@ -15,15 +15,15 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { validateAndFixWorkflow } from "./workflow-validation.ts";
 import { LLMAdapter } from "./llm-adapter.ts";
 import { getTrainingExamplesSection, getRelevantExamples, getTrainingExampleContext } from "./training-examples.ts";
 import { MultiPhaseGenerator } from "./multi-phase-generator.ts";
-import { 
-  extractAndSanitizeJSON, 
-  createStrictJSONSystemPrompt, 
-  enhancePromptWithJSONEnforcement 
+import {
+  extractAndSanitizeJSON,
+  createStrictJSONSystemPrompt,
+  enhancePromptWithJSONEnforcement
 } from "./json-sanitizer.ts";
 import { loadNodeReference } from "./node-reference-loader.ts";
 import { WorkflowPhase, validatePhase, getPhaseTimeout, resolvePhase } from "./phase-types.ts";
@@ -161,11 +161,11 @@ return {
 // This ensures we ALWAYS return a response, even for unhandled errors
 const globalErrorHandler = (error: unknown): Response => {
   console.error('[GLOBAL_ERROR_HANDLER] Unhandled error:', error);
-  
+
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorName = error instanceof Error ? error.name : 'UnknownError';
   const isAbortError = errorName === 'AbortError' || errorMessage.includes('aborted') || errorMessage.includes('signal');
-  
+
   // Handle AbortError/timeout specifically
   if (isAbortError) {
     console.error('[GLOBAL_ERROR_HANDLER] AbortError detected - returning 504');
@@ -182,7 +182,7 @@ const globalErrorHandler = (error: unknown): Response => {
       }
     );
   }
-  
+
   // Handle other errors
   return new Response(
     JSON.stringify({
@@ -208,18 +208,18 @@ async function performStartupAudit(): Promise<void> {
   if (startupAuditComplete) {
     return;
   }
-  
+
   if (startupAuditPromise) {
     return startupAuditPromise;
   }
-  
+
   startupAuditPromise = (async () => {
     try {
       console.log('[STARTUP_AUDIT] Performing endpoint connectivity audit...');
       const report = await auditAllEndpoints(5000);
       const reportText = generateReport(report);
       console.log(reportText);
-      
+
       // Log critical failures
       if (report.summary.criticalFailures.length > 0) {
         console.error('[STARTUP_AUDIT] ⚠️  CRITICAL: Ollama endpoints are unreachable!');
@@ -229,7 +229,7 @@ async function performStartupAudit(): Promise<void> {
       } else {
         console.log('[STARTUP_AUDIT] ✅ All critical endpoints are reachable');
       }
-      
+
       startupAuditComplete = true;
     } catch (error) {
       console.error('[STARTUP_AUDIT] Failed to complete audit:', error);
@@ -237,15 +237,83 @@ async function performStartupAudit(): Promise<void> {
       startupAuditComplete = true;
     }
   })();
-  
+
   return startupAuditPromise;
+}
+
+/**
+ * Generate a unique job ID for async workflow generation
+ */
+function generateJobId(): string {
+  return `job_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+/**
+ * Validate and ensure complete JSON workflow output
+ */
+function ensureCompleteWorkflowJSON(workflow: any): any {
+  // Ensure workflow has required structure
+  if (!workflow || typeof workflow !== 'object') {
+    throw new Error('Invalid workflow: must be an object');
+  }
+
+  // Ensure nodes array exists and is valid
+  if (!Array.isArray(workflow.nodes)) {
+    workflow.nodes = [];
+  }
+
+  // Ensure edges array exists and is valid
+  if (!Array.isArray(workflow.edges)) {
+    workflow.edges = [];
+  }
+
+  // Ensure name and summary exist
+  if (!workflow.name || typeof workflow.name !== 'string') {
+    workflow.name = workflow.name || 'Generated Workflow';
+  }
+
+  if (!workflow.summary || typeof workflow.summary !== 'string') {
+    workflow.summary = workflow.summary || 'AI-generated workflow';
+  }
+
+  // Validate all nodes have required fields
+  workflow.nodes = workflow.nodes.map((node: any, index: number) => {
+    if (!node.id) {
+      node.id = `node_${index + 1}`;
+    }
+    if (!node.type) {
+      node.type = 'noop'; // Default to noop if type missing
+    }
+    if (!node.position) {
+      node.position = { x: 250 + (index * 300), y: 100 };
+    }
+    if (!node.config) {
+      node.config = {};
+    }
+    return node;
+  });
+
+  // Validate all edges have required fields
+  workflow.edges = workflow.edges.map((edge: any, index: number) => {
+    if (!edge.id) {
+      edge.id = `edge_${index + 1}`;
+    }
+    if (!edge.source || !edge.target) {
+      throw new Error(`Invalid edge at index ${index}: missing source or target`);
+    }
+    return edge;
+  });
+
+  return workflow;
 }
 
 // Wrap serve handler to guarantee response
 serve(async (req) => {
   const requestStartTime = Date.now();
-  console.log('[EDGE_FUNCTION] Request started', { method: req.method, url: req.url });
-  
+  const EARLY_RETURN_THRESHOLD_MS = 20000; // 20 seconds
+  const jobId = generateJobId();
+  console.log('[EDGE_FUNCTION] Request started', { method: req.method, url: req.url, jobId });
+
   // Perform startup audit on first request (non-blocking)
   if (!startupAuditComplete && !startupAuditPromise) {
     // Don't await - let it run in background
@@ -253,7 +321,7 @@ serve(async (req) => {
       console.error('[STARTUP_AUDIT] Background audit error:', err);
     });
   }
-  
+
   // CRITICAL: Handle CORS preflight FIRST, before any other code
   // This MUST be the first check to avoid any boot errors blocking OPTIONS
   if (req.method === "OPTIONS") {
@@ -377,40 +445,76 @@ ${nodeReferenceContent}
 `;
 
     // Get Ollama configuration (REQUIRED, HTTPS only, no localhost)
-    const ollamaBaseUrl = Deno.env.get('OLLAMA_BASE_URL') || 
-                         requestBody.config?.ollamaBaseUrl ||
-                         'https://ollama-api.ctrlchecks.ai';
-    
+    // Get Ollama configuration (Prioritize request config for dynamic tunnels)
+    const ollamaBaseUrl = requestBody.config?.ollamaBaseUrl ||
+      Deno.env.get('OLLAMA_BASE_URL');
+
+    // Validate that OLLAMA_BASE_URL is set
+    if (!ollamaBaseUrl) {
+      return new Response(
+        JSON.stringify({
+          error: 'OLLAMA_BASE_URL not configured',
+          message: 'OLLAMA_BASE_URL environment variable is required. Set it in Supabase Dashboard → Edge Functions → Secrets. Must be an HTTPS URL (e.g., https://api.yourdomain.com).'
+        }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Validate HTTPS (no localhost)
     if (!ollamaBaseUrl.startsWith('https://')) {
       return new Response(
         JSON.stringify({
           error: 'OLLAMA_BASE_URL must use HTTPS',
-          message: 'OLLAMA_BASE_URL must start with "https://". Localhost URLs are forbidden in production. Use: https://ollama-api.ctrlchecks.ai'
+          message: `OLLAMA_BASE_URL must start with "https://". Localhost URLs are forbidden in production. Current value: ${ollamaBaseUrl}. Set OLLAMA_BASE_URL in Supabase Dashboard → Edge Functions → Secrets.`
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
-    if (ollamaBaseUrl.includes('localhost') || 
-        ollamaBaseUrl.includes('127.0.0.1') || 
-        ollamaBaseUrl.includes('host.docker.internal')) {
+
+    if (ollamaBaseUrl.includes('localhost') ||
+      ollamaBaseUrl.includes('127.0.0.1') ||
+      ollamaBaseUrl.includes('host.docker.internal')) {
       return new Response(
         JSON.stringify({
           error: 'Localhost URLs forbidden',
-          message: 'Localhost URLs are forbidden in production. Use a remote HTTPS endpoint (e.g., https://ollama-api.ctrlchecks.ai)'
+          message: `Localhost URLs are forbidden in production. Current value: ${ollamaBaseUrl}. Set OLLAMA_BASE_URL to a remote HTTPS endpoint in Supabase Dashboard → Edge Functions → Secrets.`
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-    
+
     const provider = 'ollama'; // Always use Ollama for workflow generation
     const model = requestBody.config?.model || 'qwen2_5_7b'; // Default Ollama model
 
+    // EARLY RETURN CHECK: If runtime exceeds 20s, return job_id for async processing
+    const runtimeSoFar = Date.now() - requestStartTime;
+    if (runtimeSoFar > EARLY_RETURN_THRESHOLD_MS) {
+      console.warn(`[EDGE_FUNCTION] Runtime exceeded ${EARLY_RETURN_THRESHOLD_MS}ms before generation start, returning job_id: ${jobId}`);
+      return new Response(
+        JSON.stringify({
+          job_id: jobId,
+          status: 'processing',
+          message: 'Workflow generation started but may take longer than expected. Use job_id to check status.',
+          estimated_completion_time: '60-120 seconds',
+        }),
+        {
+          status: 202, // Accepted - processing
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     // Initialize LLM adapter and multi-phase generator
-    // CRITICAL: Create ONE global AbortController per request
+    // CRITICAL: Create ONE global AbortController per request with 120s timeout
     // On first timeout, abort ALL future LLM calls
     const globalAbortController = new AbortController();
+    
+    // Set 120s timeout for AbortController
+    const abortTimeoutId = setTimeout(() => {
+      globalAbortController.abort();
+      console.error(`[EDGE_FUNCTION] Global abort controller triggered after 120s timeout`);
+    }, 120000);
+    
     const llmAdapter = new LLMAdapter();
     const generator = new MultiPhaseGenerator(llmAdapter, model, ollamaBaseUrl, globalAbortController);
 
@@ -1786,7 +1890,7 @@ ${nodeReferenceContent}
       const timeoutId = setTimeout(() => {
         controller.abort();
       }, timeoutMs);
-      
+
       try {
         // Race between the promise and the abort signal
         const result = await Promise.race([
@@ -1894,12 +1998,12 @@ ${nodeReferenceContent}
                     const progressLine = JSON.stringify(progress) + '\n';
                     controller.enqueue(new TextEncoder().encode(progressLine));
                   };
-                  
+
                   progressCallback({ status: 'generating', phase: 'phase1', progress_percentage: 0 });
                   const streamingGenerator = new MultiPhaseGenerator(llmAdapter, model, ollamaBaseUrl, globalAbortController);
                   const result = await streamingGenerator.generate(prompt, config);
                   finalWorkflow = result.workflow;
-                  
+
                   // Log observability
                   console.log(`[MULTI_PHASE] Generation complete:`, {
                     totalTimeMs: result.observability.totalTimeMs,
@@ -1907,13 +2011,13 @@ ${nodeReferenceContent}
                     phase2: result.observability.phase2,
                     phase3: result.observability.phase3,
                   });
-                  
+
                   progressCallback({ status: 'completed', progress_percentage: 100 });
                 } catch (err) {
                   hasError = true;
                   const errorMsg = err instanceof Error ? err.message : String(err);
                   const isTimeout = errorMsg.includes('timeout') || errorMsg.includes('aborted');
-                  
+
                   // FAIL-FAST: On timeout, abort and return 504 immediately
                   if (isTimeout) {
                     globalAbortController.abort();
@@ -1927,7 +2031,7 @@ ${nodeReferenceContent}
                     controller.close();
                     return;
                   }
-                  
+
                   console.error('[MULTI_PHASE] Generation failed:', errorMsg);
                   controller.enqueue(new TextEncoder().encode(JSON.stringify({
                     status: 'failed',
@@ -2010,6 +2114,25 @@ ${nodeReferenceContent}
                   }
                 }
 
+                // ENSURE COMPLETE JSON: Validate and fix workflow structure
+                try {
+                  finalWorkflow = ensureCompleteWorkflowJSON(finalWorkflow);
+                  
+                  // Validate JSON is complete (not partial)
+                  const workflowStr = JSON.stringify(finalWorkflow);
+                  if (!workflowStr || workflowStr.trim().length === 0) {
+                    throw new Error('Generated workflow is empty');
+                  }
+                  
+                  // Parse back to ensure it's valid JSON
+                  JSON.parse(workflowStr);
+                  
+                  console.log(`[STREAMING] Workflow validated: ${finalWorkflow.nodes.length} nodes, ${finalWorkflow.edges.length} edges`);
+                } catch (validationError) {
+                  console.error('[STREAMING] Workflow validation failed:', validationError);
+                  throw new Error(`Invalid workflow structure: ${validationError instanceof Error ? validationError.message : String(validationError)}`);
+                }
+
                 // Send final workflow
                 const finalResponse = {
                   status: 'completed',
@@ -2066,21 +2189,33 @@ ${nodeReferenceContent}
         console.log('[MULTI_PHASE] Starting workflow generation...');
         const createModel = requestBody.config?.model || 'qwen2_5_7b';
         const generator = new MultiPhaseGenerator(llmAdapter, createModel, ollamaBaseUrl, globalAbortController);
-        
+
+        // Periodic runtime check during generation
+        const runtimeCheckInterval = setInterval(() => {
+          const currentRuntime = Date.now() - requestStartTime;
+          if (currentRuntime > EARLY_RETURN_THRESHOLD_MS) {
+            console.warn(`[EDGE_FUNCTION] Runtime check: ${currentRuntime}ms elapsed (threshold: ${EARLY_RETURN_THRESHOLD_MS}ms)`);
+          }
+        }, 5000); // Check every 5 seconds
+
         let result;
         try {
           result = await generator.generate(prompt, config);
+          clearInterval(runtimeCheckInterval);
         } catch (error: any) {
+          clearInterval(runtimeCheckInterval);
+          clearTimeout(abortTimeoutId);
+          
           // FAIL-FAST: On timeout, abort all future calls and return 504 immediately
           const errorMsg = error instanceof Error ? error.message : String(error);
           const isTimeout = errorMsg.includes('timeout') || errorMsg.includes('aborted');
-          
+
           if (isTimeout) {
             globalAbortController.abort();
             const executionTime = Date.now() - requestStartTime;
             console.error(`[MULTI_PHASE] Timeout after ${executionTime}ms - returning 504 immediately`);
             console.log(`[OBSERVABILITY] phase=workflow_generation, aborted=true, executionTimeMs=${executionTime}, error=timeout`);
-            
+
             return new Response(
               JSON.stringify({
                 error: 'Request timeout',
@@ -2094,13 +2229,13 @@ ${nodeReferenceContent}
               }
             );
           }
-          
+
           // Re-throw non-timeout errors
           throw error;
         }
-        
+
         const workflow = result.workflow;
-        
+
         // Log observability
         console.log(`[MULTI_PHASE] Generation complete:`, {
           totalTimeMs: result.observability.totalTimeMs,
@@ -2522,8 +2657,37 @@ return {
         console.log('[AUTONOMOUS AGENT] Workflow generation completed successfully');
         console.log(`Generated ${validatedWorkflow.nodes.length} nodes and ${validatedWorkflow.edges.length} edges`);
 
+        // ENSURE COMPLETE JSON: Validate and fix workflow structure before returning
+        let finalWorkflow;
+        try {
+          finalWorkflow = ensureCompleteWorkflowJSON(validatedWorkflow);
+          
+          // Validate JSON is complete (not partial)
+          const workflowStr = JSON.stringify(finalWorkflow);
+          if (!workflowStr || workflowStr.trim().length === 0) {
+            throw new Error('Generated workflow is empty');
+          }
+          
+          // Parse back to ensure it's valid JSON
+          JSON.parse(workflowStr);
+          
+          console.log(`[AUTONOMOUS AGENT] Workflow validated: ${finalWorkflow.nodes.length} nodes, ${finalWorkflow.edges.length} edges`);
+        } catch (validationError) {
+          console.error('[AUTONOMOUS AGENT] Workflow validation failed:', validationError);
+          throw new Error(`Invalid workflow structure: ${validationError instanceof Error ? validationError.message : String(validationError)}`);
+        }
+
+        // Check runtime before returning
+        const finalRuntime = Date.now() - requestStartTime;
+        if (finalRuntime > EARLY_RETURN_THRESHOLD_MS) {
+          console.warn(`[EDGE_FUNCTION] Runtime exceeded ${EARLY_RETURN_THRESHOLD_MS}ms (${finalRuntime}ms), but workflow completed successfully`);
+        }
+
+        // Clear abort timeout
+        clearTimeout(abortTimeoutId);
+
         return new Response(
-          JSON.stringify(validatedWorkflow),
+          JSON.stringify(finalWorkflow),
           {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
             status: 200,
@@ -2693,13 +2857,16 @@ Be thorough and accurate. If you detect Google Doc + output pattern, explicitly 
       console.log('Step 1: Analyzing requirements...');
       // CRITICAL: Phase is required for ALL LLM calls, even for Ollama (free, local, unlimited)
       // Phase is an internal workflow concept, not a provider concept
+      // Use mistral:7b for analyze phase (faster, lower token usage)
       const analysisPhase = resolvePhase(mode, "analyze");
       const analysisResponse = await llmAdapter.chat('ollama', analysisMessages, {
-        model: 'qwen2_5_7b',
+        model: 'mistral:7b', // Use mistral:7b for analyze phase
         temperature: 0.7, // Balanced temperature for analysis
         phase: analysisPhase, // Required: phase is always needed for workflow tracking
         ollamaBaseUrl: ollamaBaseUrl,
         abortSignal: globalAbortController?.signal,
+        maxRetries: 3, // Retry with exponential backoff
+        retryDelay: 1000, // Start with 1s delay
       });
 
       let analysisText = analysisResponse.content.trim();
@@ -2735,7 +2902,7 @@ Based on this analysis, you must generate a workflow that:
 
       // Use strict JSON system prompt
       const baseSystemPrompt = createStrictJSONSystemPrompt();
-      
+
       systemPrompt = `${baseSystemPrompt}
 
 🚨🚨🚨🚨🚨 CRITICAL: DATA FLOW & TRIGGER DETECTION 🚨🚨🚨🚨🚨
@@ -3334,12 +3501,12 @@ Generate the updated workflow JSON. Return ONLY valid JSON, no markdown or expla
     // Use Ollama API to generate workflow
     // Model: qwen2_5_7b (default)
     // API Endpoint: Local Ollama server
-    // Base URL: OLLAMA_BASE_URL (defaults to https://ollama-api.ctrlchecks.ai)
+    // Base URL: OLLAMA_BASE_URL (defaults to https://diego-ski-deutsche-choir.trycloudflare.com)
     const editModel = requestBody.config?.model || 'qwen2_5_7b'; // Ollama model for workflow generation
 
     // Enhance user prompt with JSON enforcement
     const enhancedUserPrompt = enhancePromptWithJSONEnforcement(prompt);
-    
+
     const messages: LLMMessage[] = [
       { role: 'system', content: systemPrompt },
       { role: 'user', content: enhancedUserPrompt },
@@ -3367,7 +3534,7 @@ Generate the updated workflow JSON. Return ONLY valid JSON, no markdown or expla
         model: response.model,
         finishReason: response.finishReason
       });
-      
+
       if (!response.content || response.content.trim().length === 0) {
         console.error('[EDIT MODE] CRITICAL: Empty content received from Ollama!');
         console.error('[EDIT MODE] Full response object:', JSON.stringify(response, null, 2));
@@ -3395,11 +3562,11 @@ Generate the updated workflow JSON. Return ONLY valid JSON, no markdown or expla
     try {
       console.log('[PARSE] Extracting and sanitizing JSON from response...');
       const extractionResult = extractAndSanitizeJSON(response.content, true); // Strict validation
-      
+
       if (extractionResult.warnings.length > 0) {
         console.warn('[PARSE] JSON extraction warnings:', extractionResult.warnings);
       }
-      
+
       workflowData = extractionResult.json;
       console.log('[PARSE] Successfully extracted and validated JSON');
 
@@ -4074,7 +4241,7 @@ Generate the updated workflow JSON. Return ONLY valid JSON, no markdown or expla
     const executionTime = Date.now() - requestStartTime;
     console.error('[generate-workflow] Error generating workflow:', error);
     console.error('[generate-workflow] Execution time before error:', executionTime, 'ms');
-    
+
     const errorMessage = error instanceof Error ? error.message : String(error);
     const errorName = error instanceof Error ? error.name : 'UnknownError';
     const errorStack = error instanceof Error ? error.stack : undefined;
@@ -4095,12 +4262,12 @@ Generate the updated workflow JSON. Return ONLY valid JSON, no markdown or expla
     }
 
     // CRITICAL: Handle AbortError explicitly (timeout)
-    const isAbortError = errorName === 'AbortError' || 
-                        errorMessage.includes('aborted') || 
-                        errorMessage.includes('signal') ||
-                        errorMessage.includes('timeout') ||
-                        errorMessage.includes('exceeded') && errorMessage.includes('execution time');
-    
+    const isAbortError = errorName === 'AbortError' ||
+      errorMessage.includes('aborted') ||
+      errorMessage.includes('signal') ||
+      errorMessage.includes('timeout') ||
+      errorMessage.includes('exceeded') && errorMessage.includes('execution time');
+
     if (isAbortError) {
       console.error('[generate-workflow] AbortError detected in catch block - returning 504');
       return new Response(

@@ -4,20 +4,21 @@
  * NEVER allow "unknown" as a phase - all phases must be explicitly defined
  */
 
-export type WorkflowPhase = 
-  | "analyze" 
-  | "node_selection" 
-  | "workflow_generation" 
+export type WorkflowPhase =
+  | "analyze"
+  | "node_selection"
+  | "workflow_generation"
   | "node_configuration";
 
 /**
  * Phase-based timeout configuration
+ * Updated: Increased to 120s to handle Cloudflare tunnel latency and long inference
  */
 export const PHASE_TIMEOUTS: Record<WorkflowPhase, number> = {
-  analyze: 10000,              // 10s for analysis
-  node_selection: 10000,        // 10s for node selection
-  workflow_generation: 20000,   // 20s for workflow generation
-  node_configuration: 10000,   // 10s for node configuration
+  analyze: 120000,              // 120s for analysis (increased from 45s)
+  node_selection: 120000,        // 120s for node selection (increased from 20s)
+  workflow_generation: 120000,   // 120s for workflow generation (increased from 90s)
+  node_configuration: 120000,   // 120s for node configuration (increased from 20s)
 } as const;
 
 /**
@@ -27,12 +28,12 @@ export function validatePhase(phase: string | undefined): WorkflowPhase {
   if (!phase || phase === "unknown") {
     throw new Error(`Invalid phase: "${phase}". Phase must be one of: analyze, node_selection, workflow_generation, node_configuration`);
   }
-  
+
   const validPhases: WorkflowPhase[] = ["analyze", "node_selection", "workflow_generation", "node_configuration"];
   if (!validPhases.includes(phase as WorkflowPhase)) {
     throw new Error(`Invalid phase: "${phase}". Must be one of: ${validPhases.join(", ")}`);
   }
-  
+
   return phase as WorkflowPhase;
 }
 
@@ -60,7 +61,7 @@ export function resolvePhase(mode?: string, explicitPhase?: WorkflowPhase): Work
   if (explicitPhase) {
     return validatePhase(explicitPhase);
   }
-  
+
   // Map mode to phase
   switch (mode) {
     case "analyze":

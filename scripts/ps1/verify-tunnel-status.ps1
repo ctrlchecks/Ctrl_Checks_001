@@ -29,7 +29,7 @@ try {
 # Test remote endpoint
 Write-Host ""
 Write-Host "2. Testing Remote Endpoint..." -ForegroundColor Yellow
-$remoteUrl = "https://ollama-api.ctrlchecks.ai"
+$remoteUrl = "https://diego-ski-deutsche-choir.trycloudflare.com"
 try {
     $response = Invoke-WebRequest -Uri "$remoteUrl/api/tags" -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
     Write-Host "   Remote endpoint is accessible!" -ForegroundColor Green
@@ -47,7 +47,7 @@ try {
     
     if ($statusCode -eq 403) {
         Write-Host "   403 Forbidden - Cloudflare Access is blocking" -ForegroundColor Red
-        Write-Host "   Fix: Disable Cloudflare Access for ollama-api.ctrlchecks.ai" -ForegroundColor Yellow
+        Write-Host "   Fix: Disable Cloudflare Access for coverage-francis-distributor-sauce.trycloudflare.com" -ForegroundColor Yellow
         Write-Host "   Run: .\scripts\ps1\fix-remote-endpoint-403.ps1" -ForegroundColor Yellow
     } elseif ($statusCode -eq 530) {
         Write-Host "   530 Error - Tunnel not fully connected yet" -ForegroundColor Red
